@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Tells phones to use their real screen width instead of shrinking the page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MUN Speech Builder</title>
+
+  <style>
+    /* ===== CSS: how the page looks ===== */
+
+    /* Makes width include padding and border, so boxes never spill off the screen */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6fa;
+      color: #1c2333;
+      line-height: 1.5;
+    }
+
+    /* One column: full width on a phone, stops growing at 640px on a laptop */
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 8px 0 4px;
+    }
+
+    .intro {
+      margin: 0 0 20px;
+      color: #4a5568;
+    }
+
+    /* Space between each label + box pair */
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    /* The small grey help text under each label */
+    .hint {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: normal;
+      color: #5a6578;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      font: inherit;
+      font-size: 16px; /* 16px or more stops iPhones zooming in when you tap a box */
+      padding: 10px 12px;
+      border: 1px solid #c5cbd6;
+      border-radius: 8px;
+      background: #fff;
+      color: inherit;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical; /* lets you drag the box taller, but not wider */
+    }
+
+    /* A clear blue ring shows which box you are typing in */
+    input:focus,
+    textarea:focus {
+      outline: 2px solid #2b6cb0;
+      outline-offset: 1px;
+      border-color: #2b6cb0;
+    }
+
+    /* ===== The "Your speech" preview card ===== */
+    .preview {
+      margin-top: 24px;
+      padding: 16px;
+      background: #fff;
+      border: 1px solid #c5cbd6;
+      border-radius: 8px;
+    }
+
+    h2 {
+      font-size: 1.125rem;
+      margin: 0 0 4px;
+    }
+
+    .preview-note {
+      margin: 0 0 16px;
+      font-size: 0.875rem;
+      color: #5a6578;
+    }
+
+    .speech p {
+      margin: 0 0 12px;
+      white-space: pre-line;     /* keeps the line breaks you type in a box */
+      overflow-wrap: break-word; /* breaks very long words so they fit on a phone */
+    }
+
+    /* Grey placeholder text for a box you haven't filled in yet */
+    .empty {
+      color: #6b7486;
+      font-style: italic;
+    }
+
+    /* ===== Word count and speaking time, side by side ===== */
+    .stats {
+      display: flex; /* puts the two boxes in a row */
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .stat {
+      flex: 1; /* each box takes an equal share of the width */
+      padding: 8px 12px;
+      background: #eef2f8;
+      border-radius: 8px;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 0.875rem;
+      color: #5a6578;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>MUN Speech Builder</h1>
+    <p class="intro">
+      Write your own ideas in each box. The app puts them in MUN speech order
+      and tells you how long your speech will take.
+    </p>
+
+    <!-- ===== The five boxes. "for" on the label matches "id" on the box. ===== -->
+    <section>
+      <div class="field">
+        <label for="country">
+          Country
+          <span class="hint">The country you represent.</span>
+        </label>
+        <input id="country" type="text" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="position">
+          Position
+          <span class="hint">Your country's view on the topic.</span>
+        </label>
+        <textarea id="position"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="evidence">
+          Evidence
+          <span class="hint">Facts, numbers or examples that support your position.</span>
+        </label>
+        <textarea id="evidence"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="solutions">
+          Solutions
+          <span class="hint">What your country proposes the committee should do.</span>
+        </label>
+        <textarea id="solutions"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="call-to-action">
+          Call to action
+          <span class="hint">What you ask the other delegates to do.</span>
+        </label>
+        <textarea id="call-to-action"></textarea>
+      </div>
+    </section>
+
+    <!-- ===== The preview. JavaScript fills in each "preview-..." spot. ===== -->
+    <section class="preview">
+      <h2>Your speech</h2>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Words</span>
+          <span class="stat-value" id="word-count">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Speaking time</span>
+          <span class="stat-value" id="speaking-time">0 sec</span>
+        </div>
+      </div>
+
+      <p class="preview-note">The first and last lines are the standard formal opener and closer. Everything in between is your own words. Time is an estimate at 130 words a minute.</p>
+
+      <div class="speech">
+        <p>Honourable Chair, distinguished delegates,</p>
+        <p id="preview-position"></p>
+        <p id="preview-evidence"></p>
+        <p id="preview-solutions"></p>
+        <p id="preview-call-to-action"></p>
+        <p>The delegation of <span id="preview-country"></span> yields its time to the Chair.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ===== JavaScript: makes the page react when you type =====
+
+    // An object: each box's id is paired with the grey text shown while it is empty
+    const placeholders = {
+      "country": "[country]",
+      "position": "[Your position]",
+      "evidence": "[Your evidence]",
+      "solutions": "[Your solutions]",
+      "call-to-action": "[Your call to action]"
+    };
+
+    // A typical speaking speed for MUN speeches
+    const wordsPerMinute = 130;
+
+    // Returns how many words are in some text
+    function countWords(text) {
+      const trimmed = text.trim();
+      if (trimmed === "") {
+        return 0;
+      }
+      return trimmed.split(/\s+/).length;  // cut wherever there are spaces or line breaks, then count the pieces
+    }
+
+    // The formal opener and closer are spoken too, so their words count.
+    // The country name is left out here, because it is counted from the Country box.
+    const formalWordCount = countWords("Honourable Chair, distinguished delegates, The delegation of yields its time to the Chair.");
+
+    // Returns the speaking time for a number of words, like "1 min 5 sec"
+    function speakingTime(words) {
+      const totalSeconds = Math.round(words / wordsPerMinute * 60);
+      const minutes = Math.floor(totalSeconds / 60);  // whole minutes (Math.floor rounds down)
+      const seconds = totalSeconds % 60;              // seconds left over after the whole minutes
+
+      if (minutes === 0) {
+        return seconds + " sec";
+      }
+      return minutes + " min " + seconds + " sec";
+    }
+
+    // A function: copies the text from every box into its spot in the preview,
+    // then shows the word count and speaking time
+    function updatePreview() {
+      let wordCount = formalWordCount;  // "let" because this number changes as we add each box
+
+      for (const id in placeholders) {
+        const box = document.getElementById(id);                // the box you type in
+        const spot = document.getElementById("preview-" + id);  // its spot in the preview
+        const text = box.value.trim();                          // what you typed, without extra spaces at the ends
+
+        if (text === "") {
+          spot.textContent = placeholders[id];
+          spot.classList.add("empty");      // turns the text grey
+        } else {
+          spot.textContent = text;
+          spot.classList.remove("empty");
+        }
+
+        wordCount = wordCount + countWords(text);  // add this box's words to the total
+      }
+
+      document.getElementById("word-count").textContent = wordCount;
+      document.getElementById("speaking-time").textContent = speakingTime(wordCount);
+    }
+
+    // Event listeners: every time you type in a box, run updatePreview
+    for (const id in placeholders) {
+      document.getElementById(id).addEventListener("input", updatePreview);
+    }
+
+    // Run it once when the page opens, so the placeholders show straight away
+    updatePreview();
+  </script>
+</body>
+</html>
