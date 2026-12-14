@@ -59,6 +59,7 @@
     }
 
     input,
+    select,
     textarea {
       width: 100%;
       font: inherit;
@@ -77,15 +78,16 @@
 
     /* A clear blue ring shows which box you are typing in */
     input:focus,
+    select:focus,
     textarea:focus {
       outline: 2px solid #2b6cb0;
       outline-offset: 1px;
       border-color: #2b6cb0;
     }
 
-    /* ===== The "Your speech" preview card ===== */
-    .preview {
-      margin-top: 24px;
+    /* ===== Cards: a white box around each section of the page ===== */
+    .card {
+      margin-bottom: 24px;
       padding: 16px;
       background: #fff;
       border: 1px solid #c5cbd6;
@@ -94,10 +96,16 @@
 
     h2 {
       font-size: 1.125rem;
-      margin: 0 0 4px;
+      margin: 0 0 12px;
     }
 
-    .preview-note {
+    /* No extra space under the last box in a card */
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    /* The small grey note under a card's heading */
+    .card-note {
       margin: 0 0 16px;
       font-size: 0.875rem;
       color: #5a6578;
@@ -140,6 +148,43 @@
       font-size: 1.25rem;
       font-weight: 700;
     }
+
+    /* ===== Search links in the Research card ===== */
+    .links {
+      display: flex;
+      flex-wrap: wrap; /* moves a link to the next line when there isn't room */
+      gap: 8px;
+      margin: 0 0 8px;
+    }
+
+    /* Pill-shaped links, big enough to tap easily on a phone */
+    .links a {
+      padding: 10px 14px;
+      border: 1px solid #2b6cb0;
+      border-radius: 999px;
+      color: #2b6cb0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .links a:hover {
+      background: #eef2f8;
+    }
+
+    /* The "type your country" message is hidden normally... */
+    .links-message {
+      display: none;
+    }
+
+    /* ...but while there's no country, hide the links and show the message */
+    .no-country .links {
+      display: none;
+    }
+
+    .no-country .links-message {
+      display: block;
+    }
   </style>
 </head>
 
@@ -147,12 +192,37 @@
   <main>
     <h1>MUN Speech Builder</h1>
     <p class="intro">
-      Write your own ideas in each box. The app puts them in MUN speech order
-      and tells you how long your speech will take.
+      Pick your committee and country, research your country, then write your
+      speech in your own words. The app puts it in MUN order and tells you how
+      long it will take.
     </p>
 
-    <!-- ===== The five boxes. "for" on the label matches "id" on the box. ===== -->
-    <section>
+    <!-- ===== Committee, country and topic ===== -->
+    <section class="card">
+      <h2>Committee and country</h2>
+
+      <div class="field">
+        <label for="committee">Committee</label>
+        <!-- Each option's value is that committee's official website. The search links will use it. -->
+        <select id="committee">
+          <option value="">Choose your committee</option>
+          <option value="un.org">DISEC – GA First Committee</option>
+          <option value="un.org">ECOFIN – GA Second Committee</option>
+          <option value="ohchr.org">SOCHUM – GA Third Committee</option>
+          <option value="un.org">SPECPOL – GA Fourth Committee</option>
+          <option value="un.org">Legal – GA Sixth Committee</option>
+          <option value="un.org">Security Council</option>
+          <option value="un.org">ECOSOC</option>
+          <option value="ohchr.org">Human Rights Council</option>
+          <option value="who.int">WHO</option>
+          <option value="unep.org">UNEP</option>
+          <option value="unicef.org">UNICEF</option>
+          <option value="unhcr.org">UNHCR</option>
+          <option value="unesco.org">UNESCO</option>
+          <option value="un.org">Other</option>
+        </select>
+      </div>
+
       <div class="field">
         <label for="country">
           Country
@@ -160,6 +230,64 @@
         </label>
         <input id="country" type="text" autocomplete="off">
       </div>
+
+      <div class="field">
+        <label for="topic">
+          Topic
+          <span class="hint">Your committee's topic, for example "climate refugees".</span>
+        </label>
+        <input id="topic" type="text" autocomplete="off">
+      </div>
+    </section>
+
+    <!-- ===== Research: three questions, each with a notes box ===== -->
+    <!-- "no-country" hides the links until a country is typed. JavaScript adds and removes it. -->
+    <section class="card no-country" id="research">
+      <h2>Research</h2>
+      <p class="card-note">Use the links to search trusted websites. They open in a new tab, so nothing here is lost. Then write short notes in your own words. Notes are just for you: they don't go into your speech or the word count.</p>
+      <p class="card-note links-message">Type your country above to see search links.</p>
+
+      <div class="field">
+        <label for="notes-position">
+          What is your country's position?
+          <span class="hint">What your country thinks about the topic, and why.</span>
+        </label>
+        <p class="links">
+          <a id="link-un-meetings" target="_blank" rel="noopener">Speeches at UN meetings</a>
+          <a id="link-committee" target="_blank" rel="noopener">Your committee's website</a>
+        </p>
+        <textarea id="notes-position"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="notes-done">
+          What has your country already done?
+          <span class="hint">Laws, projects, money it has given, or UN resolutions it voted for.</span>
+        </label>
+        <p class="links">
+          <a id="link-government" target="_blank" rel="noopener">Government action</a>
+          <a id="link-un-library" target="_blank" rel="noopener">UN votes and documents</a>
+        </p>
+        <textarea id="notes-done"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="notes-help">
+          Where does your country need help?
+          <span class="hint">Problems it can't solve alone, and what it wants from other countries.</span>
+        </label>
+        <p class="links">
+          <a id="link-world-bank" target="_blank" rel="noopener">World Bank</a>
+          <a id="link-reliefweb" target="_blank" rel="noopener">ReliefWeb</a>
+        </p>
+        <textarea id="notes-help"></textarea>
+      </div>
+    </section>
+
+    <!-- ===== The speech boxes. "for" on the label matches "id" on the box. ===== -->
+    <section class="card">
+      <h2>Write your speech</h2>
+      <p class="card-note">Use your research notes to write each part in your own words.</p>
 
       <div class="field">
         <label for="position">
@@ -195,7 +323,7 @@
     </section>
 
     <!-- ===== The preview. JavaScript fills in each "preview-..." spot. ===== -->
-    <section class="preview">
+    <section class="card">
       <h2>Your speech</h2>
 
       <div class="stats">
@@ -209,7 +337,7 @@
         </div>
       </div>
 
-      <p class="preview-note">The first and last lines are the standard formal opener and closer. Everything in between is your own words. Time is an estimate at 130 words a minute.</p>
+      <p class="card-note">The first and last lines are the standard formal opener and closer. Everything in between is your own words. Time is an estimate at 130 words a minute.</p>
 
       <div class="speech">
         <p>Honourable Chair, distinguished delegates,</p>
@@ -294,6 +422,57 @@
 
     // Run it once when the page opens, so the placeholders show straight away
     updatePreview();
+
+
+    // ===== Search links for the Research card =====
+
+    // Returns a Google search link. If a site is given, Google only searches that website.
+    function searchLink(words, site) {
+      let query = words;
+      if (site !== "") {
+        query = query + " site:" + site;
+      }
+      // encodeURIComponent makes the text safe to put in a web address (spaces become %20)
+      return "https://www.google.com/search?q=" + encodeURIComponent(query);
+    }
+
+    // A function: shows or hides the links, and points each one at the right search
+    function updateLinks() {
+      const country = document.getElementById("country").value.trim();
+      const topic = document.getElementById("topic").value.trim();
+
+      let committeeSite = document.getElementById("committee").value;
+      if (committeeSite === "") {
+        committeeSite = "un.org";  // no committee chosen yet: search the whole UN website
+      }
+
+      // No country yet? Hide the links and show the "type your country" message
+      const research = document.getElementById("research");
+      if (country === "") {
+        research.classList.add("no-country");
+      } else {
+        research.classList.remove("no-country");
+      }
+
+      // The words to search for, for example "Brazil climate refugees"
+      const words = (country + " " + topic).trim();
+
+      document.getElementById("link-un-meetings").href = searchLink(words, "press.un.org");
+      document.getElementById("link-committee").href = searchLink(words, committeeSite);
+      document.getElementById("link-government").href = searchLink(words + " government policy", "");
+      document.getElementById("link-un-library").href = searchLink(words, "digitallibrary.un.org");
+      document.getElementById("link-world-bank").href = searchLink(words, "worldbank.org");
+      document.getElementById("link-reliefweb").href = searchLink(words, "reliefweb.int");
+    }
+
+    // Update the links whenever the committee, country or topic changes.
+    // (The Country box now has two listeners: updatePreview and updateLinks.)
+    document.getElementById("committee").addEventListener("input", updateLinks);
+    document.getElementById("country").addEventListener("input", updateLinks);
+    document.getElementById("topic").addEventListener("input", updateLinks);
+
+    // Run it once when the page opens
+    updateLinks();
   </script>
 </body>
 </html>
