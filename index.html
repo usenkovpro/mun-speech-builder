@@ -185,6 +185,27 @@
     .no-country .links-message {
       display: block;
     }
+
+    /* ===== Saving note and "Start a new speech" button ===== */
+    .save-area {
+      margin-bottom: 24px;
+    }
+
+    .clear-button {
+      width: 100%;
+      padding: 12px;
+      font: inherit;
+      font-weight: 600;
+      color: #b42318;            /* red text, because it deletes things */
+      background: #fff;
+      border: 1px solid #b42318;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .clear-button:hover {
+      background: #fef3f2;
+    }
   </style>
 </head>
 
@@ -348,6 +369,12 @@
         <p>The delegation of <span id="preview-country"></span> yields its time to the Chair.</p>
       </div>
     </section>
+
+    <!-- ===== Saving note and the button to start again ===== -->
+    <div class="save-area">
+      <p class="card-note">Your work is saved on this device only, so a refresh won't lose it. Nothing is sent anywhere.</p>
+      <button id="clear-all" class="clear-button">Start a new speech</button>
+    </div>
   </main>
 
   <script>
@@ -420,10 +447,6 @@
       document.getElementById(id).addEventListener("input", updatePreview);
     }
 
-    // Run it once when the page opens, so the placeholders show straight away
-    updatePreview();
-
-
     // ===== Search links for the Research card =====
 
     // Returns a Google search link. If a site is given, Google only searches that website.
@@ -471,8 +494,73 @@
     document.getElementById("country").addEventListener("input", updateLinks);
     document.getElementById("topic").addEventListener("input", updateLinks);
 
-    // Run it once when the page opens
-    updateLinks();
+
+
+    // ===== Remember my speech: saves every box on this device =====
+
+    // An array (a list) of the boxes to save. The committee is handled on its own below.
+    const savedBoxIds = [
+      "country", "topic",
+      "notes-position", "notes-done", "notes-help",
+      "position", "evidence", "solutions", "call-to-action"
+    ];
+
+    // Saves every box. localStorage keeps text on this device, even after a refresh.
+    function saveAll() {
+      try {
+        for (const id of savedBoxIds) {
+          localStorage.setItem("mun-" + id, document.getElementById(id).value);
+        }
+        // Several committees share the value "un.org", so save WHICH line of the list is picked
+        localStorage.setItem("mun-committee", document.getElementById("committee").selectedIndex);
+      } catch (error) {
+        // Some browsers block saving (for example private browsing).
+        // The app still works, it just won't remember.
+      }
+    }
+
+    // Puts saved text back into the boxes
+    function loadAll() {
+      try {
+        for (const id of savedBoxIds) {
+          const saved = localStorage.getItem("mun-" + id);
+          if (saved !== null) {  // null means nothing was saved for this box
+            document.getElementById(id).value = saved;
+          }
+        }
+        const savedCommittee = localStorage.getItem("mun-committee");
+        if (savedCommittee !== null) {
+          document.getElementById("committee").selectedIndex = Number(savedCommittee);
+        }
+      } catch (error) {
+        // Saving is blocked, so there is nothing to load
+      }
+    }
+
+    // Empties every box, after asking first
+    function clearAll() {
+      const sure = confirm("Clear everything and start a new speech? This can't be undone.");
+      if (sure === false) {
+        return;  // they pressed Cancel, so do nothing
+      }
+      for (const id of savedBoxIds) {
+        document.getElementById(id).value = "";
+      }
+      document.getElementById("committee").selectedIndex = 0;  // back to "Choose your committee"
+      saveAll();
+      updatePreview();
+      updateLinks();
+    }
+
+    // Typing in ANY box sends an "input" event up to the whole page, so one listener saves everything
+    document.addEventListener("input", saveAll);
+    document.getElementById("clear-all").addEventListener("click", clearAll);
+
+
+    // ===== When the page opens =====
+    loadAll();        // first put back anything saved earlier...
+    updatePreview();  // ...then fill in the preview...
+    updateLinks();    // ...and the search links
   </script>
 </body>
 </html>
