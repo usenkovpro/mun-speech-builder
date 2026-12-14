@@ -206,6 +206,127 @@
     .clear-button:hover {
       background: #fef3f2;
     }
+
+    /* ===== Country briefing ===== */
+
+    /* The big blue "Get briefing" button */
+    .main-button {
+      width: 100%;
+      padding: 12px;
+      font: inherit;
+      font-weight: 600;
+      color: #fff;
+      background: #2b6cb0;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Greyed out while a briefing is loading */
+    .main-button:disabled {
+      background: #8aa9cf;
+      cursor: wait;
+    }
+
+    .briefing-status {
+      margin: 12px 0 0;
+    }
+
+    /* Hide the status line when there's no message in it */
+    .briefing-status:empty {
+      display: none;
+    }
+
+    .briefing-name {
+      margin: 16px 0 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    .briefing-description {
+      margin: 0 0 12px;
+      color: #5a6578;
+    }
+
+    /* Number boxes in a grid: two per row, even on a phone */
+    .briefing-numbers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .briefing-numbers .stat-value {
+      font-size: 1.125rem;
+    }
+
+    /* "Loading numbers..." stretches across both columns of the grid */
+    .briefing-numbers .empty {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+
+    /* Number names that link to the World Bank (a[href] means "only links that go somewhere") */
+    .briefing-numbers a[href] {
+      color: #2b6cb0;
+    }
+
+    /* Small headings inside the briefing: "Key numbers", "Groups and allies" */
+    .briefing-heading {
+      margin: 16px 0 8px;
+      font-size: 1rem;
+    }
+
+    /* Group names as small rounded tags that wrap onto new lines */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      font-size: 0.875rem;
+      background: #eef2f8;
+      border-radius: 999px;
+    }
+
+    /* The "Permanent member of the Security Council" tag stands out */
+    .chip-highlight {
+      font-weight: 600;
+      background: #fdf0c4;
+    }
+
+    /* Foreign policy text from Wikipedia */
+    .policy p {
+      margin: 0 0 12px;
+      line-height: 1.5;
+    }
+
+    /* "Read more": a box that opens when tapped (details/summary is built into HTML) */
+    .policy summary {
+      padding: 10px 0;
+      font-weight: 600;
+      color: #2b6cb0;
+      cursor: pointer;
+    }
+
+    .policy a {
+      display: inline-block;
+      margin-bottom: 16px;
+      color: #2b6cb0;
+    }
+
+    .sources {
+      margin: 0;
+      font-size: 0.875rem;
+      color: #5a6578;
+    }
+
+    .sources a {
+      color: #2b6cb0;
+    }
   </style>
 </head>
 
@@ -227,20 +348,20 @@
         <!-- Each option's value is that committee's official website. The search links will use it. -->
         <select id="committee">
           <option value="">Choose your committee</option>
-          <option value="un.org">DISEC – GA First Committee</option>
-          <option value="un.org">ECOFIN – GA Second Committee</option>
-          <option value="ohchr.org">SOCHUM – GA Third Committee</option>
-          <option value="un.org">SPECPOL – GA Fourth Committee</option>
-          <option value="un.org">Legal – GA Sixth Committee</option>
-          <option value="un.org">Security Council</option>
-          <option value="un.org">ECOSOC</option>
-          <option value="ohchr.org">Human Rights Council</option>
-          <option value="who.int">WHO</option>
-          <option value="unep.org">UNEP</option>
-          <option value="unicef.org">UNICEF</option>
-          <option value="unhcr.org">UNHCR</option>
-          <option value="unesco.org">UNESCO</option>
-          <option value="un.org">Other</option>
+          <option value="disec">DISEC – GA First Committee</option>
+          <option value="ecofin">ECOFIN – GA Second Committee</option>
+          <option value="sochum">SOCHUM – GA Third Committee</option>
+          <option value="specpol">SPECPOL – GA Fourth Committee</option>
+          <option value="legal">Legal – GA Sixth Committee</option>
+          <option value="security-council">Security Council</option>
+          <option value="ecosoc">ECOSOC</option>
+          <option value="hrc">Human Rights Council</option>
+          <option value="who">WHO</option>
+          <option value="unep">UNEP</option>
+          <option value="unicef">UNICEF</option>
+          <option value="unhcr">UNHCR</option>
+          <option value="unesco">UNESCO</option>
+          <option value="other">Other</option>
         </select>
       </div>
 
@@ -258,6 +379,35 @@
           <span class="hint">Your committee's topic, for example "climate refugees".</span>
         </label>
         <input id="topic" type="text" autocomplete="off">
+      </div>
+    </section>
+
+    <!-- ===== Country briefing: real facts from Wikipedia, Wikidata and the World Bank ===== -->
+    <section class="card">
+      <h2>Country briefing</h2>
+      <p class="card-note">Real facts about your country, with numbers picked for your committee and links to where they come from. Facts can be out of date, so check the source before you quote them.</p>
+      <button id="get-briefing" class="main-button">Get briefing</button>
+      <p id="briefing-status" class="card-note briefing-status"></p>
+
+      <!-- Hidden until a briefing loads. JavaScript fills in each part. -->
+      <div id="briefing-result" hidden>
+        <p id="briefing-name" class="briefing-name"></p>
+        <p id="briefing-description" class="briefing-description"></p>
+
+        <h3 id="numbers-heading" class="briefing-heading">Key numbers</h3>
+        <div id="briefing-numbers" class="briefing-numbers"></div>
+
+        <h3 class="briefing-heading">Groups and allies</h3>
+        <p class="card-note">Countries in the same groups often vote together, so look for allies here. This list comes from Wikidata and can be incomplete or out of date.</p>
+        <div id="briefing-groups" class="chips"></div>
+
+        <h3 class="briefing-heading">Foreign policy</h3>
+        <p class="card-note">From Wikipedia. Read it to understand your country, then write your position in your own words: copying it into a speech counts as plagiarism.</p>
+        <div id="briefing-policy" class="policy"></div>
+        <p class="sources">
+          Source: <a id="source-wikipedia" target="_blank" rel="noopener">Wikipedia</a>.
+          Tap a number's name to see it on the World Bank website.
+        </p>
       </div>
     </section>
 
@@ -447,6 +597,68 @@
       document.getElementById(id).addEventListener("input", updatePreview);
     }
 
+    // ===== Committees: each one's website and the numbers that matter for it =====
+
+    // Every World Bank number the app can show. "code" is the World Bank's name for it.
+    // format says how to write it: "count" (212.8 million), "dollars" ($10,713),
+    // "percent" (18.1%) or "decimal" (76.0).
+    const worldBankNumbers = {
+      population:         { label: "Population", code: "SP.POP.TOTL", format: "count" },
+      gdpPerPerson:       { label: "GDP per person", code: "NY.GDP.PCAP.CD", format: "dollars" },
+      gdpGrowth:          { label: "GDP growth", code: "NY.GDP.MKTP.KD.ZG", format: "percent" },
+      poverty:            { label: "Living on under $3 a day", code: "SI.POV.DDAY", format: "percent" },
+      militarySpending:   { label: "Military spending", code: "MS.MIL.XPND.CD", format: "dollars" },
+      militaryShare:      { label: "Military spending (% of GDP)", code: "MS.MIL.XPND.GD.ZS", format: "percent" },
+      womenInParliament:  { label: "Women in parliament", code: "SG.GEN.PARL.ZS", format: "percent" },
+      refugeesFrom:       { label: "Refugees from this country", code: "SM.POP.RHCR.EO", format: "count" },
+      refugeesHosted:     { label: "Refugees living here", code: "SM.POP.RHCR.EA", format: "count" },
+      displacedInside:    { label: "People displaced inside the country", code: "SM.POP.IDPC", format: "count" },
+      lifeExpectancy:     { label: "Life expectancy (years)", code: "SP.DYN.LE00.IN", format: "decimal" },
+      healthSpending:     { label: "Health spending (% of GDP)", code: "SH.XPD.CHEX.GD.ZS", format: "percent" },
+      childDeaths:        { label: "Deaths under age 5 (per 1,000 births)", code: "SH.DYN.MORT", format: "decimal" },
+      drinkingWater:      { label: "People with safe drinking water", code: "SH.H2O.BASW.ZS", format: "percent" },
+      co2PerPerson:       { label: "CO2 per person (tonnes a year)", code: "EN.GHG.CO2.PC.CE.AR5", format: "decimal" },
+      renewableEnergy:    { label: "Energy from renewables", code: "EG.FEC.RNEW.ZS", format: "percent" },
+      forest:             { label: "Land covered by forest", code: "AG.LND.FRST.ZS", format: "percent" },
+      electricity:        { label: "People with electricity", code: "EG.ELC.ACCS.ZS", format: "percent" },
+      childrenShare:      { label: "Children (age 0–14) in population", code: "SP.POP.0014.TO.ZS", format: "percent" },
+      outOfSchool:        { label: "Children out of primary school", code: "SE.PRM.UNER", format: "count" },
+      literacy:           { label: "Adults who can read", code: "SE.ADT.LITR.ZS", format: "percent" },
+      educationSpending:  { label: "Education spending (% of GDP)", code: "SE.XPD.TOTL.GD.ZS", format: "percent" }
+    };
+
+    // Every committee in the menu. The left side matches the option's value in the HTML.
+    //   name:    short name for headings
+    //   site:    the website the "Your committee's website" link searches
+    //   numbers: the extra World Bank numbers its briefing shows
+    const n = worldBankNumbers;  // a short nickname, so the lists below fit on one line
+    const committees = {
+      "disec":            { name: "DISEC", site: "un.org", numbers: [n.militarySpending, n.militaryShare] },
+      "ecofin":           { name: "ECOFIN", site: "un.org", numbers: [n.gdpGrowth, n.poverty] },
+      "sochum":           { name: "SOCHUM", site: "ohchr.org", numbers: [n.womenInParliament, n.poverty] },
+      "specpol":          { name: "SPECPOL", site: "un.org", numbers: [n.refugeesFrom, n.refugeesHosted] },
+      "legal":            { name: "the Legal Committee", site: "un.org", numbers: [] },
+      "security-council": { name: "the Security Council", site: "un.org", numbers: [n.militaryShare, n.refugeesFrom] },
+      "ecosoc":           { name: "ECOSOC", site: "un.org", numbers: [n.gdpGrowth, n.poverty] },
+      "hrc":              { name: "the Human Rights Council", site: "ohchr.org", numbers: [n.womenInParliament, n.refugeesFrom] },
+      "who":              { name: "WHO", site: "who.int", numbers: [n.lifeExpectancy, n.healthSpending, n.childDeaths, n.drinkingWater] },
+      "unep":             { name: "UNEP", site: "unep.org", numbers: [n.co2PerPerson, n.renewableEnergy, n.forest, n.electricity] },
+      "unicef":           { name: "UNICEF", site: "unicef.org", numbers: [n.childDeaths, n.outOfSchool, n.childrenShare, n.drinkingWater] },
+      "unhcr":            { name: "UNHCR", site: "unhcr.org", numbers: [n.refugeesHosted, n.refugeesFrom, n.displacedInside] },
+      "unesco":           { name: "UNESCO", site: "unesco.org", numbers: [n.literacy, n.educationSpending, n.outOfSchool] },
+      "other":            { name: "your committee", site: "un.org", numbers: [] }
+    };
+
+    // Returns the chosen committee from the list above, or null if none is chosen yet
+    function chosenCommittee() {
+      const value = document.getElementById("committee").value;
+      if (value === "") {
+        return null;
+      }
+      return committees[value];
+    }
+
+
     // ===== Search links for the Research card =====
 
     // Returns a Google search link. If a site is given, Google only searches that website.
@@ -464,9 +676,10 @@
       const country = document.getElementById("country").value.trim();
       const topic = document.getElementById("topic").value.trim();
 
-      let committeeSite = document.getElementById("committee").value;
-      if (committeeSite === "") {
-        committeeSite = "un.org";  // no committee chosen yet: search the whole UN website
+      let committeeSite = "un.org";  // no committee chosen yet: search the whole UN website
+      const committee = chosenCommittee();
+      if (committee !== null) {
+        committeeSite = committee.site;
       }
 
       // No country yet? Hide the links and show the "type your country" message
@@ -496,6 +709,417 @@
 
 
 
+    // ===== Country briefing: real facts fetched from the internet =====
+
+    // The numbers every briefing shows, whatever the committee
+    const basicNumbers = [worldBankNumbers.population, worldBankNumbers.gdpPerPerson];
+
+    // Downloads data from a web address and turns it into a JavaScript object.
+    // "async" means this function waits for the internet; "await" is where it waits.
+    // If a website takes longer than 30 seconds (30000 milliseconds), it gives up,
+    // so a slow connection can't leave the briefing stuck on "Loading..." forever.
+    async function getJSON(url) {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      if (response.ok === false) {
+        throw new Error("The website answered with error " + response.status);
+      }
+      return await response.json();
+    }
+
+    // Works out which country was typed. Returns its name, code and link, or a problem.
+    async function findCountry(typedName) {
+      // 1. Wikipedia understands "USA", "UK", "Burma"... and answers with the right page
+      const page = await getJSON("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(typedName));
+      if (page.type === "disambiguation") {
+        return { problem: "ambiguous" };
+      }
+      if (page.wikibase_item === undefined) {
+        return { problem: "not a country" };
+      }
+
+      // 2. Wikidata (the database behind Wikipedia) gives the country's 3-letter code, like BRA.
+      //    P298 is Wikidata's name for "3-letter country code". Places that aren't countries have none.
+      const data = await getJSON("https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&formatversion=2&origin=*&property=P298&entity=" + page.wikibase_item);
+      let code = null;
+      const claims = data.claims.P298;
+      if (claims !== undefined) {
+        for (const claim of claims) {
+          // Skip old codes that are marked "deprecated" (Kosovo has two of those before its real one)
+          if (code === null && claim.rank !== "deprecated" && claim.mainsnak.datavalue !== undefined) {
+            code = claim.mainsnak.datavalue.value;
+          }
+        }
+      }
+      if (code === null) {
+        return { problem: "not a country" };
+      }
+
+      return {
+        id: page.wikibase_item,                     // Wikidata id, for example "Q30"
+        name: page.title,                           // for example "United States"
+        description: page.description,              // for example "Country in North America"
+        wikipediaLink: page.content_urls.desktop.page,
+        code: code                                  // for example "USA"
+      };
+    }
+
+    // Gets the newest value of one World Bank number for a country.
+    // Returns null if there is no data OR if loading failed, so one missing number
+    // never stops the rest of the briefing.
+    async function getNumber(countryCode, numberCode) {
+      try {
+        const url = "https://api.worldbank.org/v2/country/" + countryCode + "/indicator/" + numberCode + "?format=json&mrnev=1";
+        const data = await getJSON(url);
+        // The World Bank answers with [information about the reply, list of values]
+        const values = data[1];
+        if (Array.isArray(values) === false || values.length === 0) {
+          return null;
+        }
+        return {
+          value: values[0].value,          // the number itself
+          year: values[0].date,            // for example "2025"
+          shortCode: values[0].country.id  // 2-letter code, for example "BR", used in the source link
+        };
+      } catch (error) {
+        return null;
+      }
+    }
+
+    // Writes big numbers in millions or billions: 212812405 becomes "212.8 million"
+    function bigNumber(value) {
+      if (value >= 1000000000) {
+        return (value / 1000000000).toFixed(1) + " billion";     // toFixed(1) keeps 1 decimal place
+      }
+      if (value >= 1000000) {
+        return (value / 1000000).toFixed(1) + " million";
+      }
+      return Math.round(value).toLocaleString("en-US");          // 617125 becomes "617,125"
+    }
+
+    // Turns a raw number into something easy to read
+    function formatNumber(value, format) {
+      if (format === "dollars") {
+        return "$" + bigNumber(value);                            // "$10,713" or "$24.0 billion"
+      }
+      if (format === "percent") {
+        return value.toFixed(1) + "%";                            // 18.128 becomes "18.1%"
+      }
+      if (format === "decimal") {
+        return value.toFixed(1);                                  // 76.023 becomes "76.0"
+      }
+      return bigNumber(value);                                    // "count"
+    }
+
+    // Builds one number box, like the Words and Speaking time boxes
+    function makeStat(item, number) {
+      const box = document.createElement("div");
+      box.className = "stat";
+
+      const label = document.createElement("a");  // a link to where the number comes from
+      label.className = "stat-label";
+      label.textContent = item.label;
+
+      const value = document.createElement("span");
+      value.className = "stat-value";
+      value.textContent = "No data";
+
+      if (number !== null && number.value !== null) {
+        label.textContent = item.label + ", " + number.year;
+        label.href = "https://data.worldbank.org/indicator/" + item.code + "?locations=" + number.shortCode;
+        label.target = "_blank";
+        label.rel = "noopener";
+        value.textContent = formatNumber(number.value, item.format);
+      }
+
+      box.append(label, value);
+      return box;
+    }
+
+    // The important groups to look for, most important first.
+    // The left side is each group's Wikidata id; the right side is the name we show.
+    const importantGroups = {
+      "Q19771": "G20",
+      "Q1764511": "G7",
+      "Q243630": "BRICS",
+      "Q458": "European Union",
+      "Q7159": "African Union",
+      "Q7768": "ASEAN",
+      "Q7172": "Arab League",
+      "Q7184": "NATO",
+      "Q485207": "Shanghai Cooperation Organisation",
+      "Q318693": "Collective Security Treaty Organization",
+      "Q83201": "Non-Aligned Movement",
+      "Q477328": "Group of 77",
+      "Q47543": "Organisation of Islamic Cooperation",
+      "Q7795": "OPEC",
+      "Q41550": "OECD",
+      "Q7785": "Commonwealth of Nations",
+      "Q134102": "Francophonie",
+      "Q123759": "Organization of American States",
+      "Q1045401": "CELAC (Latin America and Caribbean)",
+      "Q4264": "Mercosur",
+      "Q205995": "CARICOM (Caribbean Community)",
+      "Q217172": "Gulf Cooperation Council",
+      "Q193272": "ECOWAS (West Africa)",
+      "Q337456": "East African Community",
+      "Q816706": "SADC (Southern Africa)",
+      "Q4173083": "Eurasian Economic Union",
+      "Q8908": "Council of Europe",
+      "Q170481": "APEC (Asia-Pacific)",
+      "Q757276": "Pacific Islands Forum",
+      "Q496967": "Alliance of Small Island States"
+    };
+
+    // The 5 permanent members of the Security Council, by 3-letter code.
+    // This hasn't changed since 1945, so it's written here instead of asking Wikidata.
+    const permanentMembers = ["CHN", "FRA", "RUS", "GBR", "USA"];
+
+    // Asks Wikidata which of the important groups a country belongs to.
+    // Wikidata records this on the country's page ("member of") OR on the group's page
+    // ("has part"), so the question asks both ways. Memberships that have ended are left out.
+    async function getGroups(countryId) {
+      let groupList = "";
+      for (const groupId in importantGroups) {
+        groupList = groupList + " wd:" + groupId;
+      }
+      const query =
+        "SELECT DISTINCT ?group WHERE { VALUES ?group {" + groupList + " } " +
+        "{ wd:" + countryId + " p:P463 ?s . ?s ps:P463 ?group . FILTER NOT EXISTS { ?s pq:P582 ?end } } " +
+        "UNION " +
+        "{ ?group p:P527 ?s . ?s ps:P527 wd:" + countryId + " . FILTER NOT EXISTS { ?s pq:P582 ?end } } }";
+      const data = await getJSON("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(query));
+
+      // Turn the answer into a simple list of ids, like ["Q458", "Q7184"]
+      const found = [];
+      for (const row of data.results.bindings) {
+        found.push(row.group.value.replace("http://www.wikidata.org/entity/", ""));
+      }
+      return found;
+    }
+
+    // Builds one rounded group tag
+    function makeChip(text, highlight) {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      if (highlight === true) {
+        chip.className = "chip chip-highlight";
+      }
+      chip.textContent = text;
+      return chip;
+    }
+
+    // Replaces everything in a part of the briefing with one grey message, like "Loading..."
+    function showMessage(boxId, text) {
+      const message = document.createElement("p");
+      message.className = "empty";
+      message.textContent = text;
+      document.getElementById(boxId).replaceChildren(message);
+    }
+
+    // Fills in the "Groups and allies" tags
+    async function showGroups(country) {
+      let found = [];
+      try {
+        found = await getGroups(country.id);
+      } catch (error) {
+        showMessage("briefing-groups", "Couldn't load groups. Tap Get briefing to try again.");
+        return;
+      }
+
+      // The answer is here, so swap "Loading..." for the tags
+      const groupsBox = document.getElementById("briefing-groups");
+      groupsBox.replaceChildren();
+
+      if (permanentMembers.includes(country.code)) {
+        groupsBox.append(makeChip("Permanent member of the Security Council (has a veto)", true));
+      }
+
+      // Go through OUR list, so the most important groups come first
+      for (const groupId in importantGroups) {
+        if (found.includes(groupId)) {
+          groupsBox.append(makeChip(importantGroups[groupId], false));
+        }
+      }
+
+      if (groupsBox.children.length === 0) {
+        groupsBox.append(makeChip("No major groups found on Wikidata", false));
+      }
+    }
+
+    // Finds Wikipedia's "Foreign relations of ..." article. Returns its intro as a list
+    // of paragraphs plus a link, or null if Wikipedia has no such article.
+    async function getForeignPolicy(countryName) {
+      // "Georgia (country)" becomes "Georgia": the regular expression / \(.*\)$/ means
+      // "a space, a bracket, anything, a closing bracket, at the end"
+      const name = countryName.replace(/ \(.*\)$/, "");
+
+      // Some titles need "the" ("Foreign relations of the Bahamas"), so ask for both at once.
+      // The | symbol lets one request ask about two titles.
+      const titles = "Foreign relations of " + name + "|Foreign relations of the " + name;
+      const url = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*" +
+        "&prop=extracts|info&exintro=1&explaintext=1&inprop=url&redirects=1&titles=" + encodeURIComponent(titles);
+      const data = await getJSON(url);
+
+      for (const page of data.query.pages) {
+        if (page.missing !== true && page.extract) {
+          // Cut the text into paragraphs at each line break, and skip empty ones
+          const paragraphs = [];
+          for (const text of page.extract.split("\n")) {
+            if (text.trim() !== "") {
+              paragraphs.push(text.trim());
+            }
+          }
+          return { paragraphs: paragraphs, link: page.fullurl };
+        }
+      }
+      return null;
+    }
+
+    // Fills in the "Foreign policy" part of the briefing
+    async function showForeignPolicy(country) {
+      let policy = null;
+      try {
+        policy = await getForeignPolicy(country.name);
+      } catch (error) {
+        showMessage("briefing-policy", "Couldn't load the foreign policy overview. Tap Get briefing to try again.");
+        return;
+      }
+
+      if (policy === null || policy.paragraphs.length === 0) {
+        showMessage("briefing-policy", "Wikipedia has no foreign relations article for " + country.name + ".");
+        return;
+      }
+
+      // The answer is here, so swap "Loading..." for the text
+      const policyBox = document.getElementById("briefing-policy");
+      policyBox.replaceChildren();
+
+      // The first paragraph is always shown
+      const first = document.createElement("p");
+      first.textContent = policy.paragraphs[0];
+      policyBox.append(first);
+
+      // Any other paragraphs go inside a "Read more" box that opens when tapped
+      if (policy.paragraphs.length > 1) {
+        const more = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Read more";
+        more.append(summary);
+        for (let i = 1; i < policy.paragraphs.length; i++) {
+          const paragraph = document.createElement("p");
+          paragraph.textContent = policy.paragraphs[i];
+          more.append(paragraph);
+        }
+        policyBox.append(more);
+      }
+
+      const link = document.createElement("a");
+      link.href = policy.link;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "Read the whole article on Wikipedia";
+      policyBox.append(link);
+    }
+
+    // Fills in the "Key numbers" boxes
+    async function showNumbers(country) {
+      // The numbers to show: the basic ones, plus the chosen committee's own numbers
+      let numbersToShow = basicNumbers;
+      let heading = "Key numbers";
+      const committee = chosenCommittee();
+      if (committee !== null && committee.numbers.length > 0) {
+        numbersToShow = basicNumbers.concat(committee.numbers);  // concat joins two lists into one
+        heading = "Key numbers for " + committee.name;
+      }
+      document.getElementById("numbers-heading").textContent = heading;
+
+      // The World Bank uses its own code for Kosovo (XKX instead of the official XKS)
+      let worldBankCode = country.code;
+      if (country.code === "XKS") {
+        worldBankCode = "XKX";
+      }
+
+      // Ask the World Bank for ALL the numbers at once (no "await" here, so nothing waits yet)...
+      const answers = [];
+      for (const item of numbersToShow) {
+        answers.push(getNumber(worldBankCode, item.code));
+      }
+
+      // ...then wait for each answer and build its box, in the same order
+      const numbersBox = document.getElementById("briefing-numbers");
+      numbersBox.replaceChildren();  // remove "Loading..."
+      for (let i = 0; i < numbersToShow.length; i++) {
+        const number = await answers[i];
+        numbersBox.append(makeStat(numbersToShow[i], number));
+      }
+    }
+
+    // Fills in the briefing card for a country
+    async function showBriefing(country) {
+      document.getElementById("briefing-name").textContent = country.name;
+      document.getElementById("briefing-description").textContent = country.description;
+      document.getElementById("source-wikipedia").href = country.wikipediaLink;
+
+      // Show the card straight away, with "Loading..." in each part
+      showMessage("briefing-numbers", "Loading numbers...");
+      showMessage("briefing-groups", "Loading groups...");
+      showMessage("briefing-policy", "Loading foreign policy...");
+      document.getElementById("briefing-result").hidden = false;
+
+      // Load all three parts at the same time. Each part fills itself in when its answer
+      // arrives, so one slow website only delays its own part.
+      // Promise.all waits until ALL of them are finished.
+      await Promise.all([showNumbers(country), showGroups(country), showForeignPolicy(country)]);
+    }
+
+    // Changing committee changes which numbers matter, so refresh a briefing that's open
+    // (but not one that's still loading)
+    function refreshBriefing() {
+      const open = document.getElementById("briefing-result").hidden === false;
+      const loading = document.getElementById("get-briefing").disabled;
+      if (open && loading === false) {
+        getBriefing();
+      }
+    }
+
+    document.getElementById("committee").addEventListener("input", refreshBriefing);
+
+    // Runs when you tap "Get briefing"
+    async function getBriefing() {
+      const typedName = document.getElementById("country").value.trim();
+      const button = document.getElementById("get-briefing");
+      const status = document.getElementById("briefing-status");
+      const result = document.getElementById("briefing-result");
+
+      if (typedName === "") {
+        status.textContent = "Type your country above first.";
+        return;
+      }
+
+      button.disabled = true;  // stops a double tap while it loads
+      result.hidden = true;
+      status.textContent = "Getting a briefing for " + typedName + "...";
+
+      try {
+        const country = await findCountry(typedName);
+        if (country.problem === "ambiguous") {
+          status.textContent = '"' + typedName + '" can mean more than one place. Try the full name, for example "Republic of the Congo" or "Georgia (country)".';
+        } else if (country.problem === "not a country") {
+          status.textContent = 'Couldn\'t find a country called "' + typedName + '". Check the spelling.';
+        } else {
+          status.textContent = "";  // each part of the card shows its own "Loading..." now
+          await showBriefing(country);
+        }
+      } catch (error) {
+        status.textContent = 'Couldn\'t get a briefing for "' + typedName + '". Check the spelling and your internet connection, then try again.';
+      }
+
+      button.disabled = false;
+    }
+
+    document.getElementById("get-briefing").addEventListener("click", getBriefing);
+
+
     // ===== Remember my speech: saves every box on this device =====
 
     // An array (a list) of the boxes to save. The committee is handled on its own below.
@@ -511,7 +1135,7 @@
         for (const id of savedBoxIds) {
           localStorage.setItem("mun-" + id, document.getElementById(id).value);
         }
-        // Several committees share the value "un.org", so save WHICH line of the list is picked
+        // Save WHICH line of the committee list is picked (its number, counting from 0)
         localStorage.setItem("mun-committee", document.getElementById("committee").selectedIndex);
       } catch (error) {
         // Some browsers block saving (for example private browsing).
@@ -547,6 +1171,8 @@
         document.getElementById(id).value = "";
       }
       document.getElementById("committee").selectedIndex = 0;  // back to "Choose your committee"
+      document.getElementById("briefing-result").hidden = true;  // hide the old country's briefing
+      document.getElementById("briefing-status").textContent = "";
       saveAll();
       updatePreview();
       updateLinks();
