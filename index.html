@@ -149,6 +149,29 @@
       font-weight: 700;
     }
 
+    /* ===== "Fits your limit" / "Too long" line under the word count ===== */
+    .time-check {
+      margin: 0 0 12px;
+      padding: 8px 12px;
+      font-weight: 600;
+      border-radius: 8px;
+    }
+
+    /* Hidden when there's no message (when "No limit" is picked) */
+    .time-check:empty {
+      display: none;
+    }
+
+    .fits {
+      color: #1e6b34;          /* dark green text */
+      background: #e7f5ea;     /* light green box */
+    }
+
+    .too-long {
+      color: #b42318;          /* dark red text */
+      background: #fef3f2;     /* light red box */
+    }
+
     /* ===== Search links in the Research card ===== */
     .links {
       display: flex;
@@ -327,6 +350,137 @@
     .sources a {
       color: #2b6cb0;
     }
+
+    /* ===== Practice mode ===== */
+
+    /* The "Practice mode" button under the speech */
+    #practice-open {
+      margin-top: 4px;
+    }
+
+    /* A white button with a blue edge, for less important actions */
+    .second-button {
+      width: 100%;
+      padding: 12px;
+      font: inherit;
+      font-weight: 600;
+      color: #2b6cb0;
+      background: #fff;
+      border: 1px solid #2b6cb0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Makes the pop-up fill the whole screen, with no gap around it */
+    .practice {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: #fff;
+      color: inherit;
+    }
+
+    /* [open] means "only while the pop-up is showing". Without it, the closed pop-up would show too. */
+    .practice[open] {
+      display: flex;
+      flex-direction: column; /* clock on top, speech underneath */
+    }
+
+    /* The clock area at the top. Its colour changes as time runs out. */
+    .practice-top {
+      padding: 16px;
+      text-align: center;
+      background: #eef2f8;
+    }
+
+    .practice-label {
+      display: block;
+      font-weight: 600;
+    }
+
+    .practice-clock {
+      display: block;
+      font-size: 4rem;
+      font-weight: 700;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums; /* every digit is the same width, so the clock doesn't wobble */
+    }
+
+    .practice-info {
+      display: block;
+      font-size: 0.875rem;
+    }
+
+    /* The three buttons side by side, each taking an equal share */
+    .practice-buttons {
+      display: flex;
+      gap: 8px;
+      max-width: 640px;
+      margin: 12px auto 0;
+    }
+
+    .practice-buttons button {
+      flex: 1;
+    }
+
+    /* Last 10 seconds: yellow, like a chair's warning */
+    .practice-top.warning {
+      background: #fdf0c4;
+    }
+
+    /* Over time: red */
+    .practice-top.over {
+      color: #b42318;
+      background: #fef3f2;
+    }
+
+    /* "Your speed is 124 words a minute" after you press Pause */
+    .practice-result {
+      max-width: 640px;
+      margin: 12px auto 0;
+    }
+
+    .practice-result p {
+      margin: 0 0 8px;
+    }
+
+    /* A button that looks like a link, for small extra actions. It goes on its own line. */
+    .text-button {
+      display: block;
+      padding: 8px 0; /* makes it easier to tap */
+      font: inherit;
+      font-weight: 600;
+      color: #2b6cb0;
+      background: none;
+      border: none;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* display: block above would show the button even when it's hidden, so hide it again here */
+    .text-button[hidden] {
+      display: none;
+    }
+
+    /* The speech, in big text. It takes the space under the clock and scrolls if it's long. */
+    .practice-speech {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain; /* scrolling the speech doesn't also scroll the page behind */
+      padding: 16px;
+      font-size: 1.25rem;
+      line-height: 1.6;
+    }
+
+    /* On a laptop, keep lines short enough to read easily */
+    .practice-speech p {
+      max-width: 640px;
+      margin: 0 auto 16px;
+    }
   </style>
 </head>
 
@@ -497,6 +651,22 @@
     <section class="card">
       <h2>Your speech</h2>
 
+      <div class="field">
+        <label for="time-limit">
+          Time limit
+          <span class="hint">Your chair or the conference rules tell you this. Opening speeches are often 1 min or 1 min 30 sec.</span>
+        </label>
+        <select id="time-limit">
+          <option value="0">No limit</option>
+          <option value="30">30 sec</option>
+          <option value="45">45 sec</option>
+          <option value="60" selected>1 min</option>
+          <option value="90">1 min 30 sec</option>
+          <option value="120">2 min</option>
+          <option value="180">3 min</option>
+        </select>
+      </div>
+
       <div class="stats">
         <div class="stat">
           <span class="stat-label">Words</span>
@@ -508,9 +678,18 @@
         </div>
       </div>
 
-      <p class="card-note">The first and last lines are the standard formal opener and closer. Everything in between is your own words. Time is an estimate at 130 words a minute.</p>
+      <!-- JavaScript writes "Fits..." or "Too long..." here -->
+      <p id="time-check" class="time-check"></p>
 
-      <div class="speech">
+      <!-- Which speed the time uses. The button only shows after you've saved your own speed. -->
+      <p class="card-note">
+        <span id="speed-note"></span>
+        <button id="typical-speed" class="text-button" hidden>Use the typical 130 instead</button>
+      </p>
+
+      <p class="card-note">The first and last lines are the standard formal opener and closer. Everything in between is your own words.</p>
+
+      <div class="speech" id="speech-preview">
         <p>Honourable Chair, distinguished delegates,</p>
         <p id="preview-position"></p>
         <p id="preview-evidence"></p>
@@ -518,7 +697,30 @@
         <p id="preview-call-to-action"></p>
         <p>The delegation of <span id="preview-country"></span> yields its time to the Chair.</p>
       </div>
+
+      <button id="practice-open" class="main-button">Practice mode</button>
     </section>
+
+    <!-- ===== Practice mode: a full-screen pop-up. <dialog> is a pop-up window built into HTML. ===== -->
+    <dialog id="practice" class="practice" aria-label="Practice mode">
+      <div id="practice-top" class="practice-top">
+        <span id="practice-label" class="practice-label">Time left</span>
+        <span id="practice-clock" class="practice-clock">1:00</span>
+        <span id="practice-info" class="practice-info"></span>
+        <div class="practice-buttons">
+          <button id="practice-start" class="main-button" autofocus>Start</button>
+          <button id="practice-reset" class="second-button">Reset</button>
+          <button id="practice-done" class="second-button">Done</button>
+        </div>
+        <!-- Shows after you press Pause: how fast you spoke -->
+        <div id="practice-result" class="practice-result" hidden>
+          <p id="practice-speed"></p>
+          <button id="use-speed" class="second-button">Use my speed for time estimates</button>
+        </div>
+      </div>
+      <!-- JavaScript copies your speech in here -->
+      <div id="practice-speech" class="speech practice-speech"></div>
+    </dialog>
 
     <!-- ===== Saving note and the button to start again ===== -->
     <div class="save-area">
@@ -540,7 +742,17 @@
     };
 
     // A typical speaking speed for MUN speeches
-    const wordsPerMinute = 130;
+    const typicalSpeed = 130;
+    // Speeds outside this range can't be a real speech (someone paused halfway, or left the clock running)
+    const slowestSpeed = 60;
+    const fastestSpeed = 200;
+
+    // The speed the app uses. "let", not "const", because it changes
+    // when you save your own speed from Practice mode.
+    let wordsPerMinute = typicalSpeed;
+
+    // How many words the whole speech has right now. updatePreview keeps this up to date.
+    let speechWords = 0;
 
     // Returns how many words are in some text
     function countWords(text) {
@@ -555,17 +767,90 @@
     // The country name is left out here, because it is counted from the Country box.
     const formalWordCount = countWords("Honourable Chair, distinguished delegates, The delegation of yields its time to the Chair.");
 
-    // Returns the speaking time for a number of words, like "1 min 5 sec"
-    function speakingTime(words) {
-      const totalSeconds = Math.round(words / wordsPerMinute * 60);
+    // Returns how many seconds it takes to say a number of words
+    function secondsToSay(words) {
+      return Math.round(words / wordsPerMinute * 60);
+    }
+
+    // Writes a number of seconds in a friendly way, like "45 sec", "1 min" or "1 min 5 sec"
+    function formatSeconds(totalSeconds) {
       const minutes = Math.floor(totalSeconds / 60);  // whole minutes (Math.floor rounds down)
       const seconds = totalSeconds % 60;              // seconds left over after the whole minutes
 
       if (minutes === 0) {
         return seconds + " sec";
       }
+      if (seconds === 0) {
+        return minutes + " min";
+      }
       return minutes + " min " + seconds + " sec";
     }
+
+    // Returns the speaking time for a number of words, like "1 min 5 sec"
+    function speakingTime(words) {
+      return formatSeconds(secondsToSay(words));
+    }
+
+    // Says whether the speech fits the time limit, and how many words to cut if it doesn't
+    function checkTimeLimit(words) {
+      const limit = Number(document.getElementById("time-limit").value);  // in seconds; 0 means "No limit"
+      const message = document.getElementById("time-check");
+
+      if (limit === 0) {
+        message.textContent = "";          // empty, so the CSS hides it
+        message.className = "time-check";  // className replaces ALL the classes at once
+        return;
+      }
+
+      // Uses the same rounded seconds as the "Speaking time" box, so the two always agree
+      const seconds = secondsToSay(words);
+
+      if (seconds <= limit) {
+        const spare = limit - seconds;
+        if (spare === 0) {
+          message.textContent = "Just fits your " + formatSeconds(limit) + " limit.";
+        } else {
+          message.textContent = "Fits your " + formatSeconds(limit) + " limit, with " + formatSeconds(spare) + " to spare.";
+        }
+        message.className = "time-check fits";
+      } else {
+        // How many words fit in the limit. 1 min at 130 words a minute = 130 words.
+        const wordsThatFit = Math.floor(limit / 60 * wordsPerMinute);
+        const wordsToCut = words - wordsThatFit;
+        // "1 word" but "2 words": the ? : picks one of two answers (if ... then this, else that)
+        const wordText = wordsToCut === 1 ? "1 word" : wordsToCut + " words";
+        message.textContent = "Too long for your " + formatSeconds(limit) + " limit. Cut about " + wordText + ".";
+        message.className = "time-check too-long";
+      }
+    }
+
+    // Says which speed the speaking time uses, and shows the "typical 130" button if it's your own
+    function showSpeedNote() {
+      const note = document.getElementById("speed-note");
+      const button = document.getElementById("typical-speed");
+      if (wordsPerMinute === typicalSpeed) {
+        note.textContent = "Time is an estimate at " + typicalSpeed + " words a minute. Practice mode can measure your own speed.";
+        button.hidden = true;
+      } else {
+        note.textContent = "Time is worked out from your own speed: " + wordsPerMinute + " words a minute.";
+        button.hidden = false;
+      }
+    }
+
+    // Changes the speed the app uses, remembers it, and redoes the speaking time
+    function setSpeed(speed) {
+      wordsPerMinute = speed;
+      try {
+        localStorage.setItem("mun-speed", speed);
+      } catch (error) {
+        // Saving is blocked. The speed still works until the page is closed.
+      }
+      updatePreview();
+    }
+
+    document.getElementById("typical-speed").addEventListener("click", function () {
+      setSpeed(typicalSpeed);
+    });
 
     // A function: copies the text from every box into its spot in the preview,
     // then shows the word count and speaking time
@@ -590,12 +875,211 @@
 
       document.getElementById("word-count").textContent = wordCount;
       document.getElementById("speaking-time").textContent = speakingTime(wordCount);
+      checkTimeLimit(wordCount);
+      speechWords = wordCount;  // Practice mode uses this to work out your speed
+      showSpeedNote();
     }
 
     // Event listeners: every time you type in a box, run updatePreview
     for (const id in placeholders) {
       document.getElementById(id).addEventListener("input", updatePreview);
     }
+    // Picking a different time limit also re-checks the speech
+    document.getElementById("time-limit").addEventListener("input", updatePreview);
+
+
+    // ===== Practice mode: your speech in big text with a countdown clock =====
+
+    const practice = document.getElementById("practice");
+    let practiceLimit = 0;  // the time limit in seconds (0 = no limit, so the clock counts up)
+    let timeBefore = 0;     // milliseconds spoken before the last Pause
+    let startedAt = null;   // the moment Start was pressed (null while the clock is stopped)
+    let clockTimer = null;  // setInterval gives back a number, which we need to stop it later
+    let screenLock = null;  // keeps the phone's screen on while the clock runs
+
+    // Writes seconds like a clock: 65 becomes "1:05".
+    // padStart adds a "0" in front until the text is 2 characters long.
+    function clockText(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return minutes + ":" + String(seconds).padStart(2, "0");
+    }
+
+    // How many milliseconds you've spoken so far.
+    // Date.now() is the time right now in milliseconds, so (now - start) is how long it has run.
+    function timeSpoken() {
+      if (startedAt === null) {
+        return timeBefore;
+      }
+      return timeBefore + (Date.now() - startedAt);
+    }
+
+    // Shows the time on the clock, and changes its colour near the end
+    function showClock() {
+      const top = document.getElementById("practice-top");
+      const label = document.getElementById("practice-label");
+      const clock = document.getElementById("practice-clock");
+      const spoken = timeSpoken();
+
+      // No limit: just count up
+      if (practiceLimit === 0) {
+        label.textContent = "Time";
+        clock.textContent = clockText(Math.floor(spoken / 1000));
+        top.className = "practice-top";
+        return;
+      }
+
+      const left = practiceLimit * 1000 - spoken;  // milliseconds left
+      if (left > 0) {
+        label.textContent = "Time left";
+        clock.textContent = clockText(Math.ceil(left / 1000));  // Math.ceil rounds up, so it starts at 1:00, not 0:59
+        if (left > 10000) {
+          top.className = "practice-top";
+        } else {
+          top.className = "practice-top warning";  // last 10 seconds
+        }
+      } else {
+        label.textContent = "Over time";
+        clock.textContent = "+" + clockText(Math.ceil(-left / 1000));
+        top.className = "practice-top over";
+      }
+    }
+
+    // Asks the phone not to lock while you practise. Not every browser can do this,
+    // so "try" it and carry on if it fails: the clock still works without it.
+    async function keepScreenOn() {
+      try {
+        const lock = await navigator.wakeLock.request("screen");
+        if (startedAt === null) {
+          lock.release();  // you pressed Pause while we were asking, so let it go
+        } else {
+          screenLock = lock;
+        }
+      } catch (error) {
+        // This browser can't keep the screen on
+      }
+    }
+
+    // Lets the screen lock normally again
+    function letScreenSleep() {
+      if (screenLock !== null) {
+        screenLock.release();
+        screenLock = null;
+      }
+    }
+
+    // Stops the clock but remembers the time so far
+    function stopClock() {
+      timeBefore = timeSpoken();
+      startedAt = null;
+      clearInterval(clockTimer);  // stops showClock from running every 200 milliseconds
+      letScreenSleep();
+      showClock();
+    }
+
+    let measuredSpeed = 0;  // your speed from the last practice, in words a minute
+
+    // After Pause: works out how fast you spoke
+    function showResult() {
+      const result = document.getElementById("practice-result");
+      const message = document.getElementById("practice-speed");
+      const button = document.getElementById("use-speed");
+      const seconds = Math.round(timeBefore / 1000);
+
+      if (seconds < 10) {
+        result.hidden = true;  // too short to tell
+        return;
+      }
+
+      // Speed = words ÷ minutes. There are 60,000 milliseconds in a minute.
+      measuredSpeed = Math.round(speechWords / (timeBefore / 60000));
+      const sentence = "You spoke for " + clockText(seconds) + ". If that was your whole speech ("
+        + speechWords + " words), your speed is " + measuredSpeed + " words a minute.";
+
+      if (measuredSpeed > fastestSpeed) {
+        message.textContent = sentence + " That's too fast to be the whole speech, so press Resume and finish it.";
+        button.hidden = true;
+      } else if (measuredSpeed < slowestSpeed) {
+        message.textContent = sentence + " That's very slow, so maybe the clock was left running. Press Reset to try again.";
+        button.hidden = true;
+      } else {
+        message.textContent = sentence;
+        button.hidden = false;
+      }
+      result.hidden = false;
+    }
+
+    // The "Use my speed" button
+    function useMySpeed() {
+      setSpeed(measuredSpeed);
+      document.getElementById("practice-speed").textContent =
+        "Saved! The speaking time now uses your speed: " + measuredSpeed + " words a minute.";
+      document.getElementById("use-speed").hidden = true;
+    }
+
+    // The Start button: starts the clock, or pauses it if it's already running
+    function startOrPause() {
+      const button = document.getElementById("practice-start");
+      if (startedAt === null) {
+        startedAt = Date.now();
+        clockTimer = setInterval(showClock, 200);  // run showClock 5 times a second
+        button.textContent = "Pause";
+        document.getElementById("practice-result").hidden = true;  // hide the old result while you speak
+        keepScreenOn();
+      } else {
+        stopClock();
+        button.textContent = "Resume";
+        showResult();
+      }
+    }
+
+    // The Reset button: back to the full time, clock stopped
+    function resetClock() {
+      stopClock();
+      timeBefore = 0;
+      document.getElementById("practice-start").textContent = "Start";
+      document.getElementById("practice-result").hidden = true;
+      showClock();
+    }
+
+    // Copies the speech from the preview into practice mode
+    function copySpeech() {
+      const box = document.getElementById("practice-speech");
+      box.replaceChildren();  // empty it first
+      // querySelectorAll finds every element that matches a CSS selector: here, each <p> in the preview
+      for (const paragraph of document.querySelectorAll("#speech-preview p")) {
+        const copy = document.createElement("p");
+        copy.textContent = paragraph.textContent;
+        copy.className = paragraph.className;  // keeps parts you haven't written yet grey
+        box.append(copy);
+      }
+    }
+
+    // The "Practice mode" button: opens the full-screen pop-up
+    function openPractice() {
+      practiceLimit = Number(document.getElementById("time-limit").value);
+      const info = document.getElementById("practice-info");
+      if (practiceLimit === 0) {
+        info.textContent = "No time limit, so the clock counts up. Press Pause at the end to see your speed.";
+      } else {
+        info.textContent = "Your limit: " + formatSeconds(practiceLimit) + ". Press Pause at the end to see your speed.";
+      }
+      copySpeech();
+      resetClock();
+      document.getElementById("practice-speech").scrollTop = 0;  // start at the top of the speech
+      practice.showModal();  // showModal opens a <dialog> on top of everything else
+    }
+
+    document.getElementById("practice-open").addEventListener("click", openPractice);
+    document.getElementById("practice-start").addEventListener("click", startOrPause);
+    document.getElementById("practice-reset").addEventListener("click", resetClock);
+    document.getElementById("use-speed").addEventListener("click", useMySpeed);
+    document.getElementById("practice-done").addEventListener("click", function () {
+      practice.close();
+    });
+    // "close" happens when the pop-up closes for any reason (Done, or Esc on a laptop),
+    // so the clock always stops and the screen can lock again
+    practice.addEventListener("close", stopClock);
 
     // ===== Committees: each one's website and the numbers that matter for it =====
 
@@ -1137,6 +1621,8 @@
         }
         // Save WHICH line of the committee list is picked (its number, counting from 0)
         localStorage.setItem("mun-committee", document.getElementById("committee").selectedIndex);
+        // The time limit's value is a number of seconds, like "60"
+        localStorage.setItem("mun-time-limit", document.getElementById("time-limit").value);
       } catch (error) {
         // Some browsers block saving (for example private browsing).
         // The app still works, it just won't remember.
@@ -1156,6 +1642,15 @@
         if (savedCommittee !== null) {
           document.getElementById("committee").selectedIndex = Number(savedCommittee);
         }
+        const savedLimit = localStorage.getItem("mun-time-limit");
+        if (savedLimit !== null) {
+          document.getElementById("time-limit").value = savedLimit;
+        }
+        // Your speed from Practice mode. Number(null) is 0, so "nothing saved" fails the check below.
+        const savedSpeed = Number(localStorage.getItem("mun-speed"));
+        if (savedSpeed >= slowestSpeed && savedSpeed <= fastestSpeed) {
+          wordsPerMinute = savedSpeed;
+        }
       } catch (error) {
         // Saving is blocked, so there is nothing to load
       }
@@ -1171,6 +1666,8 @@
         document.getElementById(id).value = "";
       }
       document.getElementById("committee").selectedIndex = 0;  // back to "Choose your committee"
+      // The time limit stays: it's a rule of the conference, not part of one speech.
+      // Your speed stays too: it's about you, not one speech.
       document.getElementById("briefing-result").hidden = true;  // hide the old country's briefing
       document.getElementById("briefing-status").textContent = "";
       saveAll();
