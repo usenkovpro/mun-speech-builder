@@ -106,7 +106,7 @@
 
     /* When the browser jumps to a box, leave room for the tab bar so it doesn't cover the box */
     html {
-      scroll-padding-top: 80px;
+      scroll-padding-top: 92px;
     }
 
     /* ===== The tab bar ===== */
@@ -115,7 +115,7 @@
       top: 0;
       z-index: 1;       /* stays in front of the cards that scroll underneath */
       display: flex;
-      gap: 6px;
+      gap: 4px;
       margin: 0 -16px 8px; /* -16px cancels the page's side padding, so the bar reaches both edges */
       padding: 8px 16px;
       background: #f4f6fa;
@@ -123,9 +123,9 @@
 
     .tab {
       flex: auto; /* shares out the space, but a longer name gets a bit more */
-      padding: 12px 6px;
+      padding: 12px 2px;
       font: inherit;
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
       font-weight: 600;
       color: #2b6cb0;
       background: #fff;
@@ -435,11 +435,108 @@
       background: #fdf0c4;
     }
 
+    /* ===== Resolution ===== */
+
+    /* One clause: a light box with its menu and text box */
+    .clause {
+      margin-bottom: 12px;
+      padding: 12px;
+      background: #eef2f8;
+      border-radius: 8px;
+    }
+
+    /* "Clause 1" on the left, the buttons on the right */
+    .clause-top {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .clause-title {
+      flex: 1; /* takes all the spare space, which pushes the buttons to the right */
+    }
+
+    /* The up and down buttons */
+    .clause-move {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      font: inherit;
+      color: #2b6cb0;
+      background: #fff;
+      border: 1px solid #c5cbd6;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* The first clause can't go up and the last can't go down */
+    .clause-move:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .clause-remove {
+      padding: 8px 0 8px 8px; /* makes it easier to tap */
+      font: inherit;
+      font-size: 0.875rem;
+      color: #b42318;
+      background: none;
+      border: none;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .clause-opening {
+      margin-bottom: 8px;
+    }
+
+    /* A sub-clause: the line on the left shows it belongs to the clause above */
+    .sub {
+      margin-top: 8px;
+      padding-left: 12px;
+      border-left: 3px solid #c5cbd6;
+    }
+
+    .sub .clause-top {
+      margin-bottom: 0;
+    }
+
+    .sub-text {
+      min-height: 72px;
+    }
+
+    .clause-heading {
+      margin-top: 24px;
+    }
+
+    .preview-operative {
+      margin: 0;
+      padding-left: 24px; /* room for the numbers */
+    }
+
+    .preview-operative li {
+      margin-bottom: 12px;
+      overflow-wrap: break-word;
+    }
+
+    /* The list of sub-clauses inside a clause */
+    .preview-operative ol {
+      margin-top: 4px;
+      padding-left: 24px;
+    }
+
+    .preview-operative ol li {
+      margin-bottom: 4px;
+    }
+
     /* ===== Practice mode ===== */
 
-    /* The "Practice mode" button under the speech, and the copy button under the paper */
+    /* The "Practice mode" button under the speech, and the copy buttons under the paper and resolution */
     #practice-open,
-    #copy-paper {
+    #copy-paper,
+    #copy-resolution {
       margin-top: 4px;
     }
 
@@ -574,8 +671,8 @@
     <h1>MUN Speech Builder</h1>
     <p class="intro">
       Pick your committee and country, research your country, then write your
-      speech and position paper in your own words. The app puts them in MUN
-      order and tells you how long they are.
+      speech, position paper and resolution in your own words. The app puts
+      them in the right MUN format.
     </p>
 
     <!-- ===== Committee, country and topic ===== -->
@@ -627,6 +724,7 @@
       <button id="tab-research" class="tab" role="tab" aria-controls="panel-research" aria-selected="true">Research</button>
       <button id="tab-speech" class="tab" role="tab" aria-controls="panel-speech" aria-selected="false">Speech</button>
       <button id="tab-paper" class="tab" role="tab" aria-controls="panel-paper" aria-selected="false">Position paper</button>
+      <button id="tab-resolution" class="tab" role="tab" aria-controls="panel-resolution" aria-selected="false">Resolution</button>
     </div>
 
     <!-- ========== RESEARCH TAB starts here ========== -->
@@ -934,7 +1032,90 @@
     </section>
 
     </div>
-    <!-- ========== POSITION PAPER TAB ends ========== -->
+    <!-- ========== POSITION PAPER TAB ends, RESOLUTION TAB starts ========== -->
+    <div id="panel-resolution" role="tabpanel" aria-labelledby="tab-resolution" hidden>
+
+    <!-- ===== Resolution: the clauses you write. JavaScript puts them inside the two empty "-list" divs. ===== -->
+    <section class="card">
+      <h2>Write your resolution</h2>
+      <p class="card-note">Pick how each clause starts, then finish the sentence in your own words. The app adds the numbers, commas and semicolons. Some conferences don't allow clauses written before the event, so check your rules first.</p>
+
+      <div class="field">
+        <label for="sponsors">
+          Sponsors
+          <span class="hint">The countries that wrote it, including yours. Some conferences call them submitters.</span>
+        </label>
+        <input id="sponsors" type="text" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="signatories">
+          Signatories
+          <span class="hint">Countries that want it debated. They don't have to agree with it.</span>
+        </label>
+        <input id="signatories" type="text" autocomplete="off">
+      </div>
+
+      <h3 class="briefing-heading clause-heading">Preambulatory clauses</h3>
+      <p class="card-note">Why the committee is acting: facts, worries, and what the UN has done before.</p>
+      <div id="preamble-list"></div>
+      <button id="add-preamble" class="second-button">Add a preambulatory clause</button>
+
+      <h3 class="briefing-heading clause-heading">Operative clauses</h3>
+      <p class="card-note">What the committee wants to happen: one action in each clause. Say who does it, and how. If an action has several parts, add sub-clauses.</p>
+      <div id="operative-list"></div>
+      <button id="add-operative" class="second-button">Add an operative clause</button>
+    </section>
+
+    <!-- A <template> is invisible. JavaScript makes a copy of it for every clause. -->
+    <template id="clause-template">
+      <div class="clause">
+        <div class="clause-top">
+          <span class="clause-title"></span>
+          <button class="clause-move clause-up">↑</button>
+          <button class="clause-move clause-down">↓</button>
+          <button class="clause-remove">Remove</button>
+        </div>
+        <select class="clause-opening"></select>
+        <textarea class="clause-text" placeholder="Finish the sentence"></textarea>
+        <div class="sub-list"></div>
+        <button class="text-button sub-add">Add a sub-clause</button>
+      </div>
+    </template>
+
+    <!-- The same idea for sub-clauses: one copy goes inside the clause for each a, b, c -->
+    <template id="sub-template">
+      <div class="sub">
+        <div class="clause-top">
+          <span class="clause-title"></span>
+          <button class="clause-remove">Remove</button>
+        </div>
+        <textarea class="sub-text" placeholder="One part of the action"></textarea>
+      </div>
+    </template>
+
+    <!-- ===== Resolution preview ===== -->
+    <section class="card">
+      <h2>Your resolution</h2>
+      <div class="paper">
+        <p class="paper-info">
+          Committee: <span id="preview-resolution-committee"></span><br>
+          Topic: <span id="preview-resolution-topic"></span><br>
+          Sponsors: <span id="preview-resolution-sponsors"></span><br>
+          Signatories: <span id="preview-resolution-signatories"></span>
+        </p>
+        <p><span id="preview-resolution-body"></span>,</p>
+        <div id="preview-preamble"></div>
+        <!-- <ol> is a numbered list: the browser adds 1, 2, 3 by itself -->
+        <ol id="preview-operative" class="preview-operative"></ol>
+      </div>
+
+      <button id="copy-resolution" class="main-button">Copy resolution</button>
+      <p id="resolution-status" class="card-note copy-status" role="status"></p>
+    </section>
+
+    </div>
+    <!-- ========== RESOLUTION TAB ends ========== -->
 
     <!-- ===== Saving note and the button to start again ===== -->
     <div class="save-area">
@@ -1332,24 +1513,25 @@
 
     // Every committee in the menu. The left side matches the option's value in the HTML.
     //   name:    short name for headings
+    //   body:    how a resolution names it in the first line
     //   site:    the website the "Your committee's website" link searches
     //   numbers: the extra World Bank numbers its briefing shows
     const n = worldBankNumbers;  // a short nickname, so the lists below fit on one line
     const committees = {
-      "disec":            { name: "DISEC", site: "un.org", numbers: [n.militarySpending, n.militaryShare] },
-      "ecofin":           { name: "ECOFIN", site: "un.org", numbers: [n.gdpGrowth, n.poverty] },
-      "sochum":           { name: "SOCHUM", site: "ohchr.org", numbers: [n.womenInParliament, n.poverty] },
-      "specpol":          { name: "SPECPOL", site: "un.org", numbers: [n.refugeesFrom, n.refugeesHosted] },
-      "legal":            { name: "the Legal Committee", site: "un.org", numbers: [] },
-      "security-council": { name: "the Security Council", site: "un.org", numbers: [n.militaryShare, n.refugeesFrom] },
-      "ecosoc":           { name: "ECOSOC", site: "un.org", numbers: [n.gdpGrowth, n.poverty] },
-      "hrc":              { name: "the Human Rights Council", site: "ohchr.org", numbers: [n.womenInParliament, n.refugeesFrom] },
-      "who":              { name: "WHO", site: "who.int", numbers: [n.lifeExpectancy, n.healthSpending, n.childDeaths, n.drinkingWater] },
-      "unep":             { name: "UNEP", site: "unep.org", numbers: [n.co2PerPerson, n.renewableEnergy, n.forest, n.electricity] },
-      "unicef":           { name: "UNICEF", site: "unicef.org", numbers: [n.childDeaths, n.outOfSchool, n.childrenShare, n.drinkingWater] },
-      "unhcr":            { name: "UNHCR", site: "unhcr.org", numbers: [n.refugeesHosted, n.refugeesFrom, n.displacedInside] },
-      "unesco":           { name: "UNESCO", site: "unesco.org", numbers: [n.literacy, n.educationSpending, n.outOfSchool] },
-      "other":            { name: "your committee", site: "un.org", numbers: [] }
+      "disec":            { name: "DISEC", body: "The General Assembly", site: "un.org", numbers: [n.militarySpending, n.militaryShare] },
+      "ecofin":           { name: "ECOFIN", body: "The General Assembly", site: "un.org", numbers: [n.gdpGrowth, n.poverty] },
+      "sochum":           { name: "SOCHUM", body: "The General Assembly", site: "ohchr.org", numbers: [n.womenInParliament, n.poverty] },
+      "specpol":          { name: "SPECPOL", body: "The General Assembly", site: "un.org", numbers: [n.refugeesFrom, n.refugeesHosted] },
+      "legal":            { name: "the Legal Committee", body: "The General Assembly", site: "un.org", numbers: [] },
+      "security-council": { name: "the Security Council", body: "The Security Council", site: "un.org", numbers: [n.militaryShare, n.refugeesFrom] },
+      "ecosoc":           { name: "ECOSOC", body: "The Economic and Social Council", site: "un.org", numbers: [n.gdpGrowth, n.poverty] },
+      "hrc":              { name: "the Human Rights Council", body: "The Human Rights Council", site: "ohchr.org", numbers: [n.womenInParliament, n.refugeesFrom] },
+      "who":              { name: "WHO", body: "The World Health Organization", site: "who.int", numbers: [n.lifeExpectancy, n.healthSpending, n.childDeaths, n.drinkingWater] },
+      "unep":             { name: "UNEP", body: "The United Nations Environment Programme", site: "unep.org", numbers: [n.co2PerPerson, n.renewableEnergy, n.forest, n.electricity] },
+      "unicef":           { name: "UNICEF", body: "The United Nations Children's Fund", site: "unicef.org", numbers: [n.childDeaths, n.outOfSchool, n.childrenShare, n.drinkingWater] },
+      "unhcr":            { name: "UNHCR", body: "The United Nations High Commissioner for Refugees", site: "unhcr.org", numbers: [n.refugeesHosted, n.refugeesFrom, n.displacedInside] },
+      "unesco":           { name: "UNESCO", body: "The United Nations Educational, Scientific and Cultural Organization", site: "unesco.org", numbers: [n.literacy, n.educationSpending, n.outOfSchool] },
+      "other":            { name: "your committee", body: "", site: "un.org", numbers: [] }
     };
 
     // Returns the chosen committee from the list above, or null if none is chosen yet
@@ -2010,9 +2192,427 @@
     document.addEventListener("input", updatePaper);
 
 
+    // ===== Resolution: a list of clauses you can add to =====
+
+    // The two kinds of clause, and the words each can start with, in groups for the menu
+    const clauseOpenings = {
+      preamble: {
+        "What the UN already did or agreed": ["Guided by", "Noting", "Reaffirming", "Recalling", "Welcoming"],
+        "What worries you": ["Alarmed by", "Concerned by", "Deeply concerned by", "Deeply regretting", "Noting with concern"],
+        "What the committee knows or believes": ["Acknowledging", "Aware of", "Bearing in mind", "Convinced that", "Emphasizing", "Recognizing"]
+      },
+      operative: {
+        "Ask for action": ["Calls for", "Calls upon", "Encourages", "Invites", "Recommends", "Requests", "Urges"],
+        "Support something": ["Approves", "Endorses", "Supports", "Welcomes"],
+        "Make a statement": ["Affirms", "Draws attention to", "Emphasizes", "Expresses concern about", "Notes", "Reaffirms"],
+        "Strong: mostly for the Security Council": ["Authorizes", "Condemns", "Decides", "Demands"]
+      }
+    };
+
+    const letters = "abcdefghijklmnopqrstuvwxyz";  // names for sub-clauses: letters[0] is "a", letters[1] is "b"
+
+    // One new clause. subs is a list inside the clause, for its sub-clauses. It starts empty.
+    function emptyClause() {
+      return { opening: "", text: "", subs: [] };
+    }
+
+    // Makes a fresh start: one empty clause of each kind.
+    // [ ] is a list and { } is an object, so this is an object holding two lists of objects.
+    function emptyClauses() {
+      return {
+        preamble: [emptyClause()],
+        operative: [emptyClause()]
+      };
+    }
+
+    let clauses = emptyClauses();
+
+    // Fills a clause's menu with groups. <optgroup> is a heading inside a menu.
+    function fillOpenings(menu, kind) {
+      menu.append(new Option("Choose how it starts", ""));  // new Option(words you see, value)
+      for (const groupName in clauseOpenings[kind]) {
+        const group = document.createElement("optgroup");
+        group.label = groupName;
+        for (const opening of clauseOpenings[kind][groupName]) {
+          group.append(new Option(opening, opening));
+        }
+        menu.append(group);
+      }
+    }
+
+    // Draws the boxes for one kind of clause ("preamble" or "operative").
+    // It only runs when a clause is added, removed or moved, not while you type, so you never lose your place in a box.
+    function drawClauses(kind) {
+      const list = document.getElementById(kind + "-list");
+      const template = document.getElementById("clause-template");
+      list.replaceChildren();
+
+      clauses[kind].forEach(function (clause, index) {  // forEach gives you each clause and its position, counting from 0
+        const copy = template.content.cloneNode(true);  // a new copy of everything inside the template
+        const menu = copy.querySelector(".clause-opening");
+        const box = copy.querySelector(".clause-text");
+        const remove = copy.querySelector(".clause-remove");
+        const name = (kind === "preamble" ? "Preambulatory" : "Operative") + " clause " + (index + 1);
+
+        copy.querySelector(".clause-title").textContent = "Clause " + (index + 1);
+        // aria-label is read out by screen readers, so every box has a clear name
+        menu.setAttribute("aria-label", name + ": how it starts");
+        box.setAttribute("aria-label", name + ": the rest of the sentence");
+        remove.setAttribute("aria-label", "Remove " + name.toLowerCase());
+
+        const up = copy.querySelector(".clause-up");
+        const down = copy.querySelector(".clause-down");
+        up.setAttribute("aria-label", "Move " + name.toLowerCase() + " up");
+        down.setAttribute("aria-label", "Move " + name.toLowerCase() + " down");
+        up.disabled = index === 0;
+        down.disabled = index === clauses[kind].length - 1;
+        up.addEventListener("click", function () { moveClause(kind, index, -1); });
+        down.addEventListener("click", function () { moveClause(kind, index, 1); });
+
+        fillOpenings(menu, kind);
+        menu.value = clause.opening;
+        box.value = clause.text;
+
+        // Typing changes the clause in the list. The page's own "input" listener then updates the preview.
+        menu.addEventListener("input", function () { clause.opening = menu.value; });
+        box.addEventListener("input", function () { clause.text = box.value; });
+        remove.addEventListener("click", function () { removeClause(kind, index); });
+
+        if (kind === "operative") {
+          drawSubs(copy, clause, name.toLowerCase());
+        } else {
+          copy.querySelector(".sub-add").hidden = true;  // preambulatory clauses don't have sub-clauses
+        }
+        list.append(copy);
+      });
+    }
+
+    // Draws a clause's sub-clauses inside its box
+    function drawSubs(clauseBox, clause, clauseName) {
+      const template = document.getElementById("sub-template");
+      clause.subs.forEach(function (sub, index) {
+        const copy = template.content.cloneNode(true);
+        const box = copy.querySelector(".sub-text");
+        const remove = copy.querySelector(".clause-remove");
+        const name = "sub-clause " + letters[index];
+
+        copy.querySelector(".clause-title").textContent = "Sub-clause " + letters[index];
+        box.setAttribute("aria-label", name + " of " + clauseName);
+        remove.setAttribute("aria-label", "Remove " + name + " of " + clauseName);
+        box.value = sub.text;
+        box.addEventListener("input", function () { sub.text = box.value; });
+        remove.addEventListener("click", function () { removeSub(clause, index); });
+        clauseBox.querySelector(".sub-list").append(copy);
+      });
+
+      const add = clauseBox.querySelector(".sub-add");
+      add.setAttribute("aria-label", "Add a sub-clause to " + clauseName);
+      add.hidden = clause.subs.length === letters.length;  // no letters left after z
+      add.addEventListener("click", function () { addSub(clause); });
+    }
+
+    // Finds the box on the page that belongs to an operative clause
+    function operativeBox(clause) {
+      return document.querySelectorAll("#operative-list .clause")[clauses.operative.indexOf(clause)];
+    }
+
+    function addSub(clause) {
+      clause.subs.push({ text: "" });
+      drawClauses("operative");
+      updateResolution();
+      const boxes = operativeBox(clause).querySelectorAll(".sub-text");
+      boxes[boxes.length - 1].focus();  // go to the new sub-clause
+    }
+
+    function removeSub(clause, index) {
+      if (tidyClause(clause.subs[index].text) !== "" && confirm("Remove this sub-clause? This can't be undone.") === false) {
+        return;
+      }
+      clause.subs.splice(index, 1);
+      drawClauses("operative");
+      updateResolution();
+      operativeBox(clause).querySelector(".sub-add").focus({ preventScroll: true });
+    }
+
+    // Is anything typed in this clause or its sub-clauses?
+    function hasWords(clause) {
+      return tidyClause(clause.text) !== "" || clause.subs.some(subHasWords);  // some: is it true for at least one of them?
+    }
+
+    function subHasWords(sub) {
+      return tidyClause(sub.text) !== "";
+    }
+
+    function addClause(kind) {
+      clauses[kind].push(emptyClause());
+      drawClauses(kind);
+      updateResolution();
+      const menus = document.querySelectorAll("#" + kind + "-list .clause-opening");
+      menus[menus.length - 1].focus();  // go to the new clause, which is the last one
+    }
+
+    function removeClause(kind, index) {
+      if (hasWords(clauses[kind][index]) && confirm("Remove this clause? This can't be undone.") === false) {
+        return;
+      }
+      clauses[kind].splice(index, 1);  // splice(index, 1) takes 1 thing out of the list at that position
+      drawClauses(kind);
+      updateResolution();
+      document.getElementById("add-" + kind).focus({ preventScroll: true });
+    }
+
+    // Swaps a clause with its neighbour. step is -1 for up and 1 for down.
+    function moveClause(kind, index, step) {
+      const list = clauses[kind];
+      const newIndex = index + step;
+      const moving = list[index];  // remember it, because the next line writes over its place
+      list[index] = list[newIndex];
+      list[newIndex] = moving;
+      drawClauses(kind);
+      updateResolution();
+
+      // Keep the same button selected on the clause that moved, so you can press it again
+      const box = document.querySelectorAll("#" + kind + "-list .clause")[newIndex];
+      const button = box.querySelector(step === -1 ? ".clause-up" : ".clause-down");
+      if (button.disabled) {
+        box.querySelector(step === -1 ? ".clause-down" : ".clause-up").focus();  // it reached the end of the list
+      } else {
+        button.focus();
+      }
+    }
+
+    // Tidies what you typed: one line, and no comma or full stop at the end, because the app adds those
+    function tidyClause(text) {
+      return text.trim().replace(/\s+/g, " ").replace(/[\s.,;:]+$/, "");
+    }
+
+    // Puts one clause into a line: its opening, the rest, then the right punctuation.
+    // MUN style: preambulatory openings are in italics (<i>), operative openings are underlined (<u>).
+    function writeClause(line, clause, kind, ending) {
+      const opening = document.createElement(kind === "preamble" ? "i" : "u");
+      const rest = document.createElement("span");
+      showText(opening, clause.opening, "[how it starts]");
+      showText(rest, tidyClause(clause.text), "[the rest]");
+      if (clause.subs.length === 0) {
+        line.append(opening, " ", rest, ending);
+        return;
+      }
+
+      // With sub-clauses: a colon, then a list with letters. The last sub-clause gets the clause's own ending.
+      const lettered = document.createElement("ol");
+      lettered.type = "a";  // a, b, c instead of 1, 2, 3
+      clause.subs.forEach(function (sub, index) {
+        const isLast = index === clause.subs.length - 1;
+        const item = document.createElement("li");
+        const words = document.createElement("span");
+        showText(words, tidyClause(sub.text), "[one part of the action]");
+        item.append(words, isLast ? ending : ",");
+        lettered.append(item);
+      });
+      line.append(opening, " ", rest, ":", lettered);
+    }
+
+    // Writes every clause in order. The preview and the Copy button both use this.
+    function writeClauses(preambleSpot, operativeSpot, list) {
+      for (const clause of list.preamble) {
+        const line = document.createElement("p");
+        writeClause(line, clause, "preamble", ",");
+        preambleSpot.append(line);
+      }
+      list.operative.forEach(function (clause, index) {
+        const isLast = index === list.operative.length - 1;  // lists count from 0, so the last one is length - 1
+        const line = document.createElement("li");
+        writeClause(line, clause, "operative", isLast ? "." : ";");
+        operativeSpot.append(line);
+      });
+    }
+
+    // The lines at the top of the resolution. A line is "" if it isn't filled in yet.
+    function resolutionHeader() {
+      const header = paperHeader();
+      return {
+        "Committee": header.committee,
+        "Topic": header.topic,
+        "Sponsors": document.getElementById("sponsors").value.trim(),
+        "Signatories": document.getElementById("signatories").value.trim()
+      };
+    }
+
+    // How a resolution names the committee, like "The General Assembly", or "" if we don't know
+    function committeeBody() {
+      const committee = chosenCommittee();
+      return committee === null ? "" : committee.body;
+    }
+
+    function updateResolution() {
+      const header = resolutionHeader();
+      for (const label in header) {
+        const name = label.toLowerCase();  // "Topic" becomes "topic", to match the id in the HTML
+        showText(document.getElementById("preview-resolution-" + name), header[label], "[" + name + "]");
+      }
+      showText(document.getElementById("preview-resolution-body"), committeeBody(), "[Your committee's full name]");
+
+      const preamble = document.getElementById("preview-preamble");
+      const operative = document.getElementById("preview-operative");
+      preamble.replaceChildren();
+      operative.replaceChildren();
+      writeClauses(preamble, operative, clauses);
+
+      document.getElementById("resolution-status").textContent = "";  // an old "Copied!" isn't true any more
+      saveClauses();
+    }
+
+    // A clause is finished when it has both an opening and some words after it
+    function isFinished(clause) {
+      return clause.opening !== "" && tidyClause(clause.text) !== "";
+    }
+
+    // Keeps the finished clauses, without any blank sub-clauses
+    function finishedOnly(list) {
+      return list.filter(isFinished).map(function (clause) {  // filter keeps some items, map turns each one into something new
+        return { opening: clause.opening, text: clause.text, subs: clause.subs.filter(subHasWords) };
+      });
+    }
+
+    // Builds the resolution to copy, with finished clauses only.
+    // It's made of HTML elements that are never put on the page, so nobody sees them.
+    function resolutionToCopy(finished) {
+      const page = document.createElement("div");
+      const header = resolutionHeader();
+      for (const label in header) {
+        if (header[label] !== "") {
+          const line = document.createElement("p");
+          line.textContent = label + ": " + header[label];
+          page.append(line);
+        }
+      }
+      if (committeeBody() !== "") {
+        const line = document.createElement("p");
+        line.textContent = committeeBody() + ",";
+        page.append(line);
+      }
+      const numbered = document.createElement("ol");
+      writeClauses(page, numbered, finished);
+      if (finished.operative.length > 0) {
+        page.append(numbered);
+      }
+      return page;
+    }
+
+    // One clause as plain text, with each sub-clause on its own line
+    function clauseAsText(item) {
+      let text = "";
+      for (const piece of item.childNodes) {  // childNodes includes loose text, like the ";" at the end
+        if (piece.tagName === "OL") {
+          let index = 0;
+          for (const sub of piece.children) {
+            text = text + "\n   " + letters[index] + ". " + sub.textContent;
+            index = index + 1;
+          }
+        } else {
+          text = text + piece.textContent;
+        }
+      }
+      return text;
+    }
+
+    // The same thing as plain text, for apps that can't show italics and underlining
+    function asPlainText(page) {
+      const lines = [];
+      for (const part of page.children) {
+        if (part.tagName === "OL") {
+          let number = 1;
+          for (const item of part.children) {
+            lines.push(number + ". " + clauseAsText(item));
+            number = number + 1;
+          }
+        } else {
+          lines.push(part.textContent);
+        }
+      }
+      return lines.join("\n\n");
+    }
+
+    // The "Copy resolution" button
+    async function copyResolution() {
+      const status = document.getElementById("resolution-status");
+      const finished = {
+        preamble: finishedOnly(clauses.preamble),
+        operative: finishedOnly(clauses.operative)
+      };
+      if (finished.preamble.length + finished.operative.length === 0) {
+        status.textContent = "Finish at least one clause first.";
+        return;
+      }
+
+      const page = resolutionToCopy(finished);
+      const plain = asPlainText(page);
+      try {
+        if (typeof ClipboardItem === "undefined") {
+          await navigator.clipboard.writeText(plain);  // an older browser: plain text only
+        } else {
+          // A Blob is a small file in memory. We copy two, and the app you paste into picks one.
+          await navigator.clipboard.write([new ClipboardItem({
+            "text/html": new Blob([page.innerHTML], { type: "text/html" }),
+            "text/plain": new Blob([plain], { type: "text/plain" })
+          })]);
+        }
+      } catch (error) {
+        status.textContent = "Your browser didn't allow copying. Select the resolution above and copy it yourself.";
+        return;
+      }
+
+      // Say what's missing from the copy, so nothing disappears without you knowing
+      let message = "Copied! Now paste it into Google Docs or Word.";
+      const started = clauses.preamble.concat(clauses.operative).filter(function (clause) {
+        return clause.opening !== "" || hasWords(clause);  // "||" means "or"
+      });
+      const leftOut = started.length - finished.preamble.length - finished.operative.length;
+      if (leftOut > 0) {
+        message = message + " Left out: " + (leftOut === 1 ? "1 unfinished clause." : leftOut + " unfinished clauses.");
+      }
+      if (committeeBody() === "") {
+        message = message + " Add your committee's full name above the clauses.";
+      }
+      status.textContent = message;
+    }
+
+    document.getElementById("copy-resolution").addEventListener("click", copyResolution);
+
+    // localStorage can only keep text, so JSON.stringify turns the lists into text...
+    function saveClauses() {
+      try {
+        localStorage.setItem("mun-clauses", JSON.stringify(clauses));
+      } catch (error) {
+        // Saving is blocked. The clauses stay until the page is closed.
+      }
+    }
+
+    // ...and JSON.parse turns the text back into lists
+    function loadClauses() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("mun-clauses"));
+        if (saved !== null && Array.isArray(saved.preamble) && Array.isArray(saved.operative)) {
+          for (const clause of saved.preamble.concat(saved.operative)) {
+            clause.subs = clause.subs || [];  // clauses saved before sub-clauses existed don't have this list yet
+          }
+          clauses = saved;
+        }
+      } catch (error) {
+        // Nothing we can read, so keep the empty clauses
+      }
+      drawClauses("preamble");
+      drawClauses("operative");
+    }
+
+    document.getElementById("add-preamble").addEventListener("click", function () { addClause("preamble"); });
+    document.getElementById("add-operative").addEventListener("click", function () { addClause("operative"); });
+    document.addEventListener("input", updateResolution);
+
+
     // ===== Tabs: show one part of the app at a time =====
 
-    const tabNames = ["research", "speech", "paper"];
+    const tabNames = ["research", "speech", "paper", "resolution"];
     let currentTab = "research";
     const tabPlaces = {};  // how far down you were in each tab, so you don't lose your place
 
@@ -2058,7 +2658,8 @@
       "country", "topic",
       "notes-position", "notes-done", "notes-help",
       "position", "evidence", "solutions", "call-to-action",
-      "paper-background", "paper-past-actions", "paper-position", "paper-solutions", "paper-sources"
+      "paper-background", "paper-past-actions", "paper-position", "paper-solutions", "paper-sources",
+      "sponsors", "signatories"
     ];
 
     // Saves every box. localStorage keeps text on this device, even after a refresh.
@@ -2116,7 +2717,7 @@
 
     // Empties every box, after asking first
     function clearAll() {
-      const sure = confirm("Clear everything (your notes, speech and position paper) and start again? This can't be undone.");
+      const sure = confirm("Clear everything (your notes, speech, position paper and resolution) and start again? This can't be undone.");
       if (sure === false) {
         return;  // they pressed Cancel, so do nothing
       }
@@ -2128,9 +2729,13 @@
       // Your speed stays too: it's about you, not one speech.
       document.getElementById("briefing-result").hidden = true;  // hide the old country's briefing
       document.getElementById("briefing-status").textContent = "";
+      clauses = emptyClauses();
+      drawClauses("preamble");
+      drawClauses("operative");
       saveAll();
       updatePreview();
       updatePaper();
+      updateResolution();
       updateLinks();
       showTab("research");    // back to the first tab...
       window.scrollTo(0, 0);  // ...and the top of the page
@@ -2143,8 +2748,10 @@
 
     // ===== When the page opens =====
     loadAll();        // first put back anything saved earlier...
+    loadClauses();
     updatePreview();  // ...then fill in the speech preview...
     updatePaper();    // ...the position paper...
+    updateResolution();  // ...the resolution...
     updateLinks();    // ...and the search links
   </script>
 </body>
