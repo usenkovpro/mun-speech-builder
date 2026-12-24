@@ -251,12 +251,14 @@
       cursor: wait;
     }
 
-    .briefing-status {
+    .briefing-status,
+    .copy-status {
       margin: 12px 0 0;
     }
 
     /* Hide the status line when there's no message in it */
-    .briefing-status:empty {
+    .briefing-status:empty,
+    .copy-status:empty {
       display: none;
     }
 
@@ -351,10 +353,56 @@
       color: #2b6cb0;
     }
 
+    /* ===== Position paper preview ===== */
+    .paper h3 {
+      margin: 16px 0 4px;
+      font-size: 1rem;
+    }
+
+    .paper p {
+      margin: 0 0 12px;
+      white-space: pre-line;     /* keeps your line breaks, so each source stays on its own line */
+      overflow-wrap: break-word; /* breaks long website addresses so they fit on a phone */
+    }
+
+    /* The Committee / Topic / Country lines at the top */
+    .paper .paper-info {
+      font-weight: 600;
+      white-space: normal; /* here the <br> tags make the line breaks, so ignore the ones in the HTML code */
+    }
+
+    /* The "Ready to hand in?" checklist */
+    .paper-check {
+      margin: 0 0 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    .paper-check p {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .paper-check ul {
+      margin: 4px 0 0;
+      padding-left: 20px; /* room for the bullet points */
+    }
+
+    /* No gap for the list when there's nothing in it */
+    .paper-check ul:empty {
+      display: none;
+    }
+
+    /* Yellow while there are things to do. When it's ready it uses .fits, the same green as the time limit. */
+    .to-do {
+      background: #fdf0c4;
+    }
+
     /* ===== Practice mode ===== */
 
-    /* The "Practice mode" button under the speech */
-    #practice-open {
+    /* The "Practice mode" button under the speech, and the copy button under the paper */
+    #practice-open,
+    #copy-paper {
       margin-top: 4px;
     }
 
@@ -489,8 +537,8 @@
     <h1>MUN Speech Builder</h1>
     <p class="intro">
       Pick your committee and country, research your country, then write your
-      speech in your own words. The app puts it in MUN order and tells you how
-      long it will take.
+      speech and position paper in your own words. The app puts them in MUN
+      order and tells you how long they are.
     </p>
 
     <!-- ===== Committee, country and topic ===== -->
@@ -722,10 +770,117 @@
       <div id="practice-speech" class="speech practice-speech"></div>
     </dialog>
 
+    <!-- ===== Position paper: the boxes you write in ===== -->
+    <section class="card">
+      <h2>Position paper</h2>
+      <p class="card-note">Many conferences want a position paper before the event. Write each section in your own words: conferences check papers for copying and AI writing. Your committee, country and topic come from the top of the page.</p>
+
+      <div class="field">
+        <label for="paper-background">
+          Topic background
+          <span class="hint">What the problem is and why it matters, with facts and numbers.</span>
+        </label>
+        <textarea id="paper-background"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="paper-past-actions">
+          Past actions
+          <span class="hint">What the UN and your country have already done about it.</span>
+        </label>
+        <textarea id="paper-past-actions"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="paper-position">
+          Your country's position
+          <span class="hint">What your country thinks about the topic, and why.</span>
+        </label>
+        <textarea id="paper-position"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="paper-solutions">
+          Proposed solutions
+          <span class="hint">What your country wants the committee to do. Be specific.</span>
+        </label>
+        <textarea id="paper-solutions"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="paper-sources">
+          Sources
+          <span class="hint">The websites and documents you used, one per line.</span>
+        </label>
+        <textarea id="paper-sources"></textarea>
+      </div>
+    </section>
+
+    <!-- ===== Position paper preview. JavaScript fills in each "preview-paper-..." spot. ===== -->
+    <section class="card">
+      <h2>Your position paper</h2>
+
+      <div class="field">
+        <label for="page-limit">
+          Page limit
+          <span class="hint">Your conference's rules tell you this. Many ask for 1 or 2 pages.</span>
+        </label>
+        <select id="page-limit">
+          <option value="">Choose your page limit</option>
+          <option value="1">1 page</option>
+          <option value="2">2 pages</option>
+          <option value="3">3 pages</option>
+          <option value="none">No limit</option>
+        </select>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Words</span>
+          <span class="stat-value" id="paper-words">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Length (about)</span>
+          <span class="stat-value" id="paper-pages">0 pages</span>
+        </div>
+      </div>
+
+      <p class="card-note">Sources aren't counted. One page holds about 500 words, but it depends on your font and spacing.</p>
+
+      <div class="paper">
+        <p class="paper-info">
+          Committee: <span id="preview-paper-committee"></span><br>
+          Topic: <span id="preview-paper-topic"></span><br>
+          Country: <span id="preview-paper-country"></span>
+        </p>
+        <h3>Topic background</h3>
+        <p id="preview-paper-background"></p>
+        <h3>Past actions</h3>
+        <p id="preview-paper-past-actions"></p>
+        <h3>Country position</h3>
+        <p id="preview-paper-position"></p>
+        <h3>Proposed solutions</h3>
+        <p id="preview-paper-solutions"></p>
+        <h3>Sources</h3>
+        <p id="preview-paper-sources"></p>
+      </div>
+
+      <!-- JavaScript fills in this checklist: yellow with a to-do list, or green when it's all there -->
+      <h3 class="briefing-heading">Ready to hand in?</h3>
+      <div id="paper-check" class="paper-check">
+        <p id="paper-check-title"></p>
+        <ul id="paper-problems"></ul>
+      </div>
+
+      <button id="copy-paper" class="main-button">Copy position paper</button>
+      <!-- "Copied!" appears here. role="status" makes screen readers read it out loud. -->
+      <p id="copy-status" class="card-note copy-status" role="status"></p>
+    </section>
+
     <!-- ===== Saving note and the button to start again ===== -->
     <div class="save-area">
       <p class="card-note">Your work is saved on this device only, so a refresh won't lose it. Nothing is sent anywhere.</p>
-      <button id="clear-all" class="clear-button">Start a new speech</button>
+      <button id="clear-all" class="clear-button">Clear everything and start again</button>
     </div>
   </main>
 
@@ -824,6 +979,18 @@
       }
     }
 
+    // Puts text into a spot in a preview, or grey placeholder text if there's nothing yet.
+    // Both the speech preview and the position paper preview use this.
+    function showText(spot, text, placeholder) {
+      if (text === "") {
+        spot.textContent = placeholder;
+        spot.classList.add("empty");      // turns the text grey
+      } else {
+        spot.textContent = text;
+        spot.classList.remove("empty");
+      }
+    }
+
     // Says which speed the speaking time uses, and shows the "typical 130" button if it's your own
     function showSpeedNote() {
       const note = document.getElementById("speed-note");
@@ -862,14 +1029,7 @@
         const spot = document.getElementById("preview-" + id);  // its spot in the preview
         const text = box.value.trim();                          // what you typed, without extra spaces at the ends
 
-        if (text === "") {
-          spot.textContent = placeholders[id];
-          spot.classList.add("empty");      // turns the text grey
-        } else {
-          spot.textContent = text;
-          spot.classList.remove("empty");
-        }
-
+        showText(spot, text, placeholders[id]);
         wordCount = wordCount + countWords(text);  // add this box's words to the total
       }
 
@@ -1604,13 +1764,201 @@
     document.getElementById("get-briefing").addEventListener("click", getBriefing);
 
 
+    // ===== Position paper: shows your sections in order, with a word count =====
+
+    // Each position paper box, and its heading in the paper
+    const paperSections = {
+      "paper-background": "Topic background",
+      "paper-past-actions": "Past actions",
+      "paper-position": "Country position",
+      "paper-solutions": "Proposed solutions",
+      "paper-sources": "Sources"
+    };
+
+    const wordsPerPage = 500;  // about how many words fit on one page
+
+    // The three lines at the top of the paper, from the boxes at the top of the page.
+    // A line is "" if it isn't filled in yet.
+    function paperHeader() {
+      const menu = document.getElementById("committee");
+      let committeeName = "";
+      if (menu.value !== "" && menu.value !== "other") {  // "Other" isn't a real committee name
+        committeeName = menu.options[menu.selectedIndex].text;  // the words you see in the menu
+      }
+      return {
+        committee: committeeName,
+        topic: document.getElementById("topic").value.trim(),
+        country: document.getElementById("country").value.trim()
+      };
+    }
+
+    // Writes a number of pages: "1 page" but "2 pages"
+    function pagesText(pages) {
+      return pages === 1 ? "1 page" : pages + " pages";
+    }
+
+    // Makes a list of everything that still needs doing. An empty list means the paper is ready.
+    function paperProblems(words) {
+      const problems = [];
+
+      // The committee, topic and country lines
+      const header = paperHeader();
+      const missing = [];
+      for (const name in header) {
+        if (header[name] === "") {
+          missing.push(name);
+        }
+      }
+      if (document.getElementById("committee").value === "other") {
+        missing.shift();  // committee is always first in the list, and shift removes the first thing
+        problems.push("You picked \"Other\", so add your committee's name after you paste the paper.");
+      }
+      if (missing.length > 0) {
+        problems.push("Fill in at the top of the page: " + missing.join(", ") + ".");
+      }
+
+      // The sections
+      const empty = [];
+      for (const id in paperSections) {
+        if (id !== "paper-sources" && document.getElementById(id).value.trim() === "") {
+          empty.push(paperSections[id]);
+        }
+      }
+      if (empty.length > 0) {
+        problems.push("Still empty: " + empty.join(", ") + ".");
+      }
+      if (document.getElementById("paper-sources").value.trim() === "") {
+        problems.push("Add your sources, so people can check your facts.");
+      }
+
+      // The length
+      const limit = document.getElementById("page-limit").value;
+      if (limit === "") {
+        problems.push("Choose your page limit above.");
+      } else if (limit !== "none") {
+        const wordsToCut = words - Number(limit) * wordsPerPage;  // more than 0 means it's too long
+        if (wordsToCut > 0) {
+          problems.push("Too long for " + pagesText(Number(limit)) + ". Cut about "
+            + (wordsToCut === 1 ? "1 word" : wordsToCut + " words") + ".");
+        }
+      }
+      // Every section has something in it, but the whole paper is under half a page
+      if (empty.length === 0 && words < wordsPerPage / 2) {
+        problems.push("Only " + words + " words, which is less than half a page. Add more detail.");
+      }
+      return problems;
+    }
+
+    // Shows the list: yellow with things to do, or green when there are none
+    function showPaperCheck(words) {
+      const problems = paperProblems(words);
+      const box = document.getElementById("paper-check");
+      const title = document.getElementById("paper-check-title");
+      const list = document.getElementById("paper-problems");
+
+      list.replaceChildren();  // take the old list away
+      for (const problem of problems) {
+        const item = document.createElement("li");  // <li> is one line in a bullet list
+        item.textContent = problem;
+        list.append(item);
+      }
+
+      if (problems.length === 0) {
+        title.textContent = "All the parts are there. Read it through once more before you hand it in.";
+        box.className = "paper-check fits";
+      } else {
+        title.textContent = "Still to do:";
+        box.className = "paper-check to-do";
+      }
+    }
+
+    function updatePaper() {
+      let words = 0;
+      for (const id in paperSections) {
+        const text = document.getElementById(id).value.trim();
+        showText(document.getElementById("preview-" + id), text, "[" + paperSections[id] + "]");
+        if (id !== "paper-sources") {  // "!==" means "is not": sources don't count towards the length
+          words = words + countWords(text);
+        }
+      }
+
+      const header = paperHeader();
+      for (const name in header) {  // name is "committee", then "topic", then "country"
+        showText(document.getElementById("preview-paper-" + name), header[name], "[" + name + "]");
+      }
+
+      // Math.ceil rounds up: 1 to 500 words is 1 page, 501 to 1,000 is 2 pages
+      const pages = Math.ceil(words / wordsPerPage);
+      document.getElementById("paper-words").textContent = words;
+      document.getElementById("paper-pages").textContent = pagesText(pages);
+      showPaperCheck(words);
+
+      // You changed something, so an old "Copied!" message isn't true any more
+      document.getElementById("copy-status").textContent = "";
+    }
+
+    // Builds the whole paper as plain text, leaving out anything you haven't written.
+    // "\n" means "start a new line", so "\n\n" leaves an empty line in between.
+    function paperAsText() {
+      const sections = [];  // an empty list, which push() adds to
+      for (const id in paperSections) {
+        const text = document.getElementById(id).value.trim();
+        if (text !== "") {
+          sections.push(paperSections[id] + "\n" + text);
+        }
+      }
+      if (sections.length === 0) {
+        return "";  // nothing written yet
+      }
+
+      const header = paperHeader();
+      const lines = [];
+      if (header.committee !== "") {
+        lines.push("Committee: " + header.committee);
+      }
+      if (header.topic !== "") {
+        lines.push("Topic: " + header.topic);
+      }
+      if (header.country !== "") {
+        lines.push("Country: " + header.country);
+      }
+      if (lines.length > 0) {
+        sections.unshift(lines.join("\n"));  // unshift adds to the START of a list
+      }
+      return sections.join("\n\n");  // join glues a list into one piece of text
+    }
+
+    // The "Copy position paper" button
+    async function copyPaper() {
+      const status = document.getElementById("copy-status");
+      const text = paperAsText();
+      if (text === "") {
+        status.textContent = "Write at least one section first.";
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);  // the clipboard is where copied things wait to be pasted
+        status.textContent = "Copied! Now paste it into Google Docs or Word.";
+      } catch (error) {
+        // Some browsers don't let a page copy
+        status.textContent = "Your browser didn't allow copying. Select the paper above and copy it yourself.";
+      }
+    }
+
+    document.getElementById("copy-paper").addEventListener("click", copyPaper);
+
+    // Typing anywhere on the page (a paper box, or the committee, topic or country) updates the paper
+    document.addEventListener("input", updatePaper);
+
+
     // ===== Remember my speech: saves every box on this device =====
 
     // An array (a list) of the boxes to save. The committee is handled on its own below.
     const savedBoxIds = [
       "country", "topic",
       "notes-position", "notes-done", "notes-help",
-      "position", "evidence", "solutions", "call-to-action"
+      "position", "evidence", "solutions", "call-to-action",
+      "paper-background", "paper-past-actions", "paper-position", "paper-solutions", "paper-sources"
     ];
 
     // Saves every box. localStorage keeps text on this device, even after a refresh.
@@ -1623,6 +1971,7 @@
         localStorage.setItem("mun-committee", document.getElementById("committee").selectedIndex);
         // The time limit's value is a number of seconds, like "60"
         localStorage.setItem("mun-time-limit", document.getElementById("time-limit").value);
+        localStorage.setItem("mun-page-limit", document.getElementById("page-limit").value);
       } catch (error) {
         // Some browsers block saving (for example private browsing).
         // The app still works, it just won't remember.
@@ -1646,6 +1995,10 @@
         if (savedLimit !== null) {
           document.getElementById("time-limit").value = savedLimit;
         }
+        const savedPages = localStorage.getItem("mun-page-limit");
+        if (savedPages !== null) {
+          document.getElementById("page-limit").value = savedPages;
+        }
         // Your speed from Practice mode. Number(null) is 0, so "nothing saved" fails the check below.
         const savedSpeed = Number(localStorage.getItem("mun-speed"));
         if (savedSpeed >= slowestSpeed && savedSpeed <= fastestSpeed) {
@@ -1658,7 +2011,7 @@
 
     // Empties every box, after asking first
     function clearAll() {
-      const sure = confirm("Clear everything and start a new speech? This can't be undone.");
+      const sure = confirm("Clear everything (your notes, speech and position paper) and start again? This can't be undone.");
       if (sure === false) {
         return;  // they pressed Cancel, so do nothing
       }
@@ -1666,12 +2019,13 @@
         document.getElementById(id).value = "";
       }
       document.getElementById("committee").selectedIndex = 0;  // back to "Choose your committee"
-      // The time limit stays: it's a rule of the conference, not part of one speech.
+      // The time limit and page limit stay: they're rules of the conference, not part of one speech.
       // Your speed stays too: it's about you, not one speech.
       document.getElementById("briefing-result").hidden = true;  // hide the old country's briefing
       document.getElementById("briefing-status").textContent = "";
       saveAll();
       updatePreview();
+      updatePaper();
       updateLinks();
     }
 
@@ -1682,7 +2036,8 @@
 
     // ===== When the page opens =====
     loadAll();        // first put back anything saved earlier...
-    updatePreview();  // ...then fill in the preview...
+    updatePreview();  // ...then fill in the speech preview...
+    updatePaper();    // ...the position paper...
     updateLinks();    // ...and the search links
   </script>
 </body>
