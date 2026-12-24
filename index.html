@@ -104,6 +104,43 @@
       margin-bottom: 0;
     }
 
+    /* When the browser jumps to a box, leave room for the tab bar so it doesn't cover the box */
+    html {
+      scroll-padding-top: 80px;
+    }
+
+    /* ===== The tab bar ===== */
+    .tabs {
+      position: sticky; /* scrolls with the page, then sticks when it reaches the top */
+      top: 0;
+      z-index: 1;       /* stays in front of the cards that scroll underneath */
+      display: flex;
+      gap: 6px;
+      margin: 0 -16px 8px; /* -16px cancels the page's side padding, so the bar reaches both edges */
+      padding: 8px 16px;
+      background: #f4f6fa;
+    }
+
+    .tab {
+      flex: auto; /* shares out the space, but a longer name gets a bit more */
+      padding: 12px 6px;
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: #2b6cb0;
+      background: #fff;
+      border: 1px solid #c5cbd6;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* The open tab */
+    .tab[aria-selected="true"] {
+      color: #fff;
+      background: #2b6cb0;
+      border-color: #2b6cb0;
+    }
+
     /* The small grey note under a card's heading */
     .card-note {
       margin: 0 0 16px;
@@ -584,6 +621,17 @@
       </div>
     </section>
 
+    <!-- ===== The tab bar. Each button shows one panel and hides the other two (see showTab in the JavaScript).
+         The "role" and "aria" parts tell screen readers that these are tabs, and which one is open. ===== -->
+    <div id="tabs" class="tabs" role="tablist" aria-label="Parts of the app">
+      <button id="tab-research" class="tab" role="tab" aria-controls="panel-research" aria-selected="true">Research</button>
+      <button id="tab-speech" class="tab" role="tab" aria-controls="panel-speech" aria-selected="false">Speech</button>
+      <button id="tab-paper" class="tab" role="tab" aria-controls="panel-paper" aria-selected="false">Position paper</button>
+    </div>
+
+    <!-- ========== RESEARCH TAB starts here ========== -->
+    <div id="panel-research" role="tabpanel" aria-labelledby="tab-research">
+
     <!-- ===== Country briefing: real facts from Wikipedia, Wikidata and the World Bank ===== -->
     <section class="card">
       <h2>Country briefing</h2>
@@ -657,10 +705,14 @@
       </div>
     </section>
 
+    </div>
+    <!-- ========== RESEARCH TAB ends, SPEECH TAB starts ========== -->
+    <div id="panel-speech" role="tabpanel" aria-labelledby="tab-speech" hidden>
+
     <!-- ===== The speech boxes. "for" on the label matches "id" on the box. ===== -->
     <section class="card">
       <h2>Write your speech</h2>
-      <p class="card-note">Use your research notes to write each part in your own words.</p>
+      <p class="card-note">Use your notes from the Research tab to write each part in your own words.</p>
 
       <div class="field">
         <label for="position">
@@ -770,9 +822,13 @@
       <div id="practice-speech" class="speech practice-speech"></div>
     </dialog>
 
+    </div>
+    <!-- ========== SPEECH TAB ends, POSITION PAPER TAB starts ========== -->
+    <div id="panel-paper" role="tabpanel" aria-labelledby="tab-paper" hidden>
+
     <!-- ===== Position paper: the boxes you write in ===== -->
     <section class="card">
-      <h2>Position paper</h2>
+      <h2>Write your position paper</h2>
       <p class="card-note">Many conferences want a position paper before the event. Write each section in your own words: conferences check papers for copying and AI writing. Your committee, country and topic come from the top of the page.</p>
 
       <div class="field">
@@ -876,6 +932,9 @@
       <!-- "Copied!" appears here. role="status" makes screen readers read it out loud. -->
       <p id="copy-status" class="card-note copy-status" role="status"></p>
     </section>
+
+    </div>
+    <!-- ========== POSITION PAPER TAB ends ========== -->
 
     <!-- ===== Saving note and the button to start again ===== -->
     <div class="save-area">
@@ -1951,6 +2010,47 @@
     document.addEventListener("input", updatePaper);
 
 
+    // ===== Tabs: show one part of the app at a time =====
+
+    const tabNames = ["research", "speech", "paper"];
+    let currentTab = "research";
+    const tabPlaces = {};  // how far down you were in each tab, so you don't lose your place
+
+    function showTab(name) {
+      const bar = document.getElementById("tabs");
+      const barIsStuck = bar.getBoundingClientRect().top < 1;  // true when you've scrolled past the start of the tabs
+      tabPlaces[currentTab] = window.scrollY;                  // scrollY is how far down the page you are
+
+      for (const tab of tabNames) {
+        const isOpen = tab === name;  // true for the tab you tapped, false for the others
+        document.getElementById("panel-" + tab).hidden = !isOpen;  // "!" means "not"
+        document.getElementById("tab-" + tab).setAttribute("aria-selected", isOpen);
+      }
+      currentTab = name;
+
+      // If you were scrolled down, go to where you left this tab, or to its start the first time.
+      // If you were at the top of the page, stay there.
+      if (barIsStuck) {
+        const panel = document.getElementById("panel-" + name);
+        const start = window.scrollY + panel.getBoundingClientRect().top - bar.offsetHeight;
+        const place = tabPlaces[name] || 0;  // "|| 0" means "or 0 if we haven't been there yet"
+        window.scrollTo(0, Math.max(start, place));
+      }
+
+      try {
+        localStorage.setItem("mun-tab", name);
+      } catch (error) {
+        // Saving is blocked. The tabs still work.
+      }
+    }
+
+    for (const tab of tabNames) {
+      document.getElementById("tab-" + tab).addEventListener("click", function () {
+        showTab(tab);
+      });
+    }
+
+
     // ===== Remember my speech: saves every box on this device =====
 
     // An array (a list) of the boxes to save. The committee is handled on its own below.
@@ -1999,6 +2099,11 @@
         if (savedPages !== null) {
           document.getElementById("page-limit").value = savedPages;
         }
+        // The tab you had open
+        const savedTab = localStorage.getItem("mun-tab");
+        if (tabNames.includes(savedTab)) {  // includes checks if something is in a list
+          showTab(savedTab);
+        }
         // Your speed from Practice mode. Number(null) is 0, so "nothing saved" fails the check below.
         const savedSpeed = Number(localStorage.getItem("mun-speed"));
         if (savedSpeed >= slowestSpeed && savedSpeed <= fastestSpeed) {
@@ -2027,6 +2132,8 @@
       updatePreview();
       updatePaper();
       updateLinks();
+      showTab("research");    // back to the first tab...
+      window.scrollTo(0, 0);  // ...and the top of the page
     }
 
     // Typing in ANY box sends an "input" event up to the whole page, so one listener saves everything
