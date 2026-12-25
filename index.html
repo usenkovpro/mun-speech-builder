@@ -553,6 +553,10 @@
       cursor: pointer;
     }
 
+    .share-button {
+      margin-bottom: 8px;  /* a gap before the copy button */
+    }
+
     /* Makes a pop-up fill the whole screen, with no gap around it */
     .practice,
     .rules {
@@ -854,6 +858,9 @@
       speech, position paper and resolution in your own words. The app puts
       them in the right MUN format.
     </p>
+
+    <!-- Shows a message after you open a link with work in it. It's hidden while it's empty. -->
+    <p id="work-notice" class="time-check" role="status"></p>
 
     <button id="rules-open" class="second-button">MUN rules cheat sheet</button>
 
@@ -1340,9 +1347,21 @@
     </div>
     <!-- ========== RESOLUTION TAB ends ========== -->
 
+    <!-- ===== Move your work: a link that carries everything you wrote ===== -->
+    <section class="card">
+      <h2>Move your work to another device</h2>
+      <p class="card-note">This makes a link with a copy of everything you've written. Send it to yourself, then open it on your phone. Anyone who has the link can read your work, so be careful who you send it to.</p>
+      <!-- Hidden until JavaScript checks that this browser has a share menu -->
+      <button id="share-work" class="second-button share-button" hidden>Share my work</button>
+      <button id="copy-work" class="second-button">Copy my work as a link</button>
+      <p id="copy-work-status" class="card-note copy-status" role="status"></p>
+      <!-- Only shows if the browser doesn't allow copying -->
+      <input id="work-link" type="text" aria-label="Link to your work" readonly hidden>
+    </section>
+
     <!-- ===== Saving note and the button to start again ===== -->
     <div class="save-area">
-      <p class="card-note">Your work is saved on this device only, so a refresh won't lose it. Nothing is sent anywhere.</p>
+      <p class="card-note">Your work is saved on this device only, so a refresh won't lose it. Nothing is sent anywhere unless you send it yourself.</p>
       <button id="clear-all" class="clear-button">Clear everything and start again</button>
     </div>
   </main>
@@ -2814,15 +2833,27 @@
       }
     }
 
+    // Is this really a clause? Saved data can be damaged, or come from somebody else's link, so check before using it.
+    // "typeof" tells you what kind of thing something is: "string" means text.
+    function isClause(clause) {
+      return typeof clause.opening === "string" && typeof clause.text === "string"
+        && Array.isArray(clause.subs) && clause.subs.length <= letters.length
+        && clause.subs.every(function (sub) { return typeof sub.text === "string"; });
+    }
+
     // ...and JSON.parse turns the text back into lists
     function loadClauses() {
+      clauses = emptyClauses();  // start empty, so old clauses can't stay on the page by mistake
       try {
         const saved = JSON.parse(localStorage.getItem("mun-clauses"));
         if (saved !== null && Array.isArray(saved.preamble) && Array.isArray(saved.operative)) {
-          for (const clause of saved.preamble.concat(saved.operative)) {
+          const all = saved.preamble.concat(saved.operative);
+          for (const clause of all) {
             clause.subs = clause.subs || [];  // clauses saved before sub-clauses existed don't have this list yet
           }
-          clauses = saved;
+          if (all.every(isClause)) {
+            clauses = saved;
+          }
         }
       } catch (error) {
         // Nothing we can read, so keep the empty clauses
@@ -3450,6 +3481,8 @@
       // Your speed stays too: it's about you, not one speech.
       document.getElementById("briefing-result").hidden = true;  // hide the old country's briefing
       document.getElementById("briefing-status").textContent = "";
+      document.getElementById("work-notice").textContent = "";
+      forgetWorkLink();  // so a refresh doesn't bring the old work back
       clauses = emptyClauses();
       drawClauses("preamble");
       drawClauses("operative");
@@ -3467,14 +3500,247 @@
     document.getElementById("clear-all").addEventListener("click", clearAll);
 
 
+    // ===== Move my work: a link that carries everything you wrote =====
+    //
+    // The link looks like this:   https://...mun-speech-builder/#work-LETTERS-end
+    // Browsers never send the part after the # to the website, so nobody receives your work on the way.
+    //
+    // Making a link:   your work -> text -> squashed smaller -> letters that are safe in a link
+    // Opening a link:  the same steps backwards
+
+    const linkStart = "#work-";
+    const linkEnd = "-end";  // if this is missing, we know the link got cut off on the way
+
+    // Everything that moves: every box, plus the settings for your conference and your speaking speed
+    const workKeys = savedBoxIds.map(function (id) { return "mun-" + id; }).concat([
+      "mun-committee", "mun-time-limit", "mun-page-limit", "mun-speed",
+      "mun-rules-style", "mun-rules-notes", "mun-clauses"
+    ]);
+
+    // Computers store everything as bytes, which are numbers from 0 to 255.
+    // This sends bytes through one of the browser's own tools, which squashes or unsquashes them.
+    async function runThrough(tool, bytes) {
+      const stream = new Blob([bytes]).stream().pipeThrough(tool);
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+
+    // Links can't hold any byte, so btoa turns bytes into ordinary letters.
+    // It also uses + / and =, which mean something else in links, so we swap those.
+    function bytesToLetters(bytes) {
+      let text = "";
+      for (const byte of bytes) {
+        text = text + String.fromCharCode(byte);
+      }
+      return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+    }
+
+    function lettersToBytes(letters) {
+      const text = atob(letters.replace(/-/g, "+").replace(/_/g, "/"));
+      return Uint8Array.from(text, function (letter) { return letter.charCodeAt(0); });
+    }
+
+    async function makeWorkLink() {
+      saveAll();
+      saveClauses();
+      const work = {};
+      for (const key of workKeys) {
+        const saved = localStorage.getItem(key);
+        if (saved !== null) {
+          work[key] = saved;
+        }
+      }
+      const bytes = new TextEncoder().encode(JSON.stringify(work));
+      const squashed = await runThrough(new CompressionStream("deflate"), bytes);
+      const page = location.href.split(/[?#]/)[0];  // this page's address, without anything after a ? or #
+      return page + linkStart + bytesToLetters(squashed) + linkEnd;
+    }
+
+    // Have you written anything on this device?
+    function hasWork() {
+      const boxes = savedBoxIds.concat("rules-notes").some(function (id) {
+        return document.getElementById(id).value.trim() !== "";
+      });
+      const written = clauses.preamble.concat(clauses.operative).some(function (clause) {
+        return clause.opening !== "" || hasWords(clause);
+      });
+      return boxes || written;
+    }
+
+    // Checks if we can make a link. If we can't, it tells you why. Both buttons below use it.
+    function canMakeLink() {
+      const status = document.getElementById("copy-work-status");
+      status.textContent = "";
+      document.getElementById("work-link").hidden = true;
+      if (hasWork() === false) {
+        status.textContent = "Write something first, then you can move it.";
+        return false;
+      }
+      if (typeof CompressionStream === "undefined") {
+        status.textContent = "This browser is too old to make a link. Update it, or try another browser.";
+        return false;
+      }
+      return true;
+    }
+
+    // The "Share my work" button. It opens your device's own share menu.
+    async function shareWork() {
+      if (canMakeLink() === false) {
+        return;
+      }
+      const status = document.getElementById("copy-work-status");
+      try {
+        await navigator.share({ title: "My MUN work", url: await makeWorkLink() });
+        status.textContent = "Done! Now open the link on your other device. It's a copy, so if you change something here, share it again.";
+      } catch (error) {
+        // "AbortError" only means you closed the menu, so that needs no message
+        status.textContent = error.name === "AbortError" ? "" : "The share menu didn't open. Use the copy button instead.";
+      }
+    }
+
+    // The "Copy my work as a link" button
+    async function copyWork() {
+      if (canMakeLink() === false) {
+        return;
+      }
+      const status = document.getElementById("copy-work-status");
+      const link = makeWorkLink();  // no "await" yet, because Safari only allows copying straight after a tap
+      try {
+        if (typeof ClipboardItem === "undefined") {
+          await navigator.clipboard.writeText(await link);
+        } else {
+          const file = link.then(function (text) { return new Blob([text], { type: "text/plain" }); });
+          await navigator.clipboard.write([new ClipboardItem({ "text/plain": file })]);
+        }
+        status.textContent = "Copied! Send it to yourself and open it on your other device. It's a copy, so if you change something here, make a new link.";
+      } catch (error) {
+        showWorkLink(link);
+      }
+    }
+
+    // If copying isn't allowed, this shows the link in a box so you can copy it yourself
+    async function showWorkLink(link) {
+      const status = document.getElementById("copy-work-status");
+      const box = document.getElementById("work-link");
+      try {
+        box.value = await link;
+        box.hidden = false;
+        box.select();
+        status.textContent = "Your browser didn't allow copying. Copy the link from this box yourself:";
+      } catch (error) {
+        status.textContent = "This browser couldn't make a link. Try another browser.";
+      }
+    }
+
+    // Shows a message at the top of the page. look is a CSS class: "fits" is green and "too-long" is red.
+    function showNotice(words, look) {
+      const notice = document.getElementById("work-notice");
+      notice.textContent = words;
+      notice.className = "time-check " + look;
+      window.scrollTo(0, 0);
+    }
+
+    // Takes the work out of the page's address
+    function forgetWorkLink() {
+      if (location.hash.startsWith(linkStart)) {
+        history.replaceState(null, "", location.href.split("#")[0]);
+      }
+      try {
+        localStorage.removeItem("mun-last-link");
+      } catch (error) {
+        // Saving is blocked, so there's nothing to remove
+      }
+    }
+
+    // Turns a link back into work. It returns null if the link is damaged.
+    async function readWork(hash) {
+      try {
+        if (hash.endsWith(linkEnd) === false) {
+          return null;  // the end is missing
+        }
+        const letters = hash.slice(linkStart.length, -linkEnd.length);  // slice cuts off the start and the end
+        const bytes = await runThrough(new DecompressionStream("deflate"), lettersToBytes(letters));
+        const work = JSON.parse(new TextDecoder().decode(bytes));
+        return typeof work["mun-country"] === "string" ? work : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    // Runs when the page opens. If its address has work in it, this puts the work on this device.
+    async function openWorkLink() {
+      const hash = location.hash;
+      if (hash.startsWith(linkStart) === false) {
+        return;  // a normal visit
+      }
+      if (typeof DecompressionStream === "undefined") {
+        showNotice("This browser is too old to open the link. Update it, or try another browser.", "too-long");
+        return;
+      }
+      const work = await readWork(hash);
+      if (work === null) {
+        showNotice("This link is damaged, or part of it is missing. Make a new link on your other device and try again.", "too-long");
+        return;
+      }
+
+      try {
+        if (localStorage.getItem("mun-last-link") === hash) {
+          return;  // you already opened this link here, so keep the changes you made since then
+        }
+        const about = work["mun-country"].trim().slice(0, 60) || "no country yet";
+        if (hasWork() && confirm("Open the work from this link (" + about + ")? It replaces everything you've written on this device. This can't be undone.") === false) {
+          forgetWorkLink();
+          return;
+        }
+        // Empty the old work first, so old and new can't get mixed up
+        for (const id of savedBoxIds) {
+          localStorage.setItem("mun-" + id, "");
+        }
+        localStorage.removeItem("mun-clauses");
+        for (const key of workKeys) {  // only the keys we know, so a strange link can't add anything else
+          if (typeof work[key] === "string") {
+            localStorage.setItem(key, work[key]);
+          }
+        }
+        localStorage.setItem("mun-last-link", hash);
+      } catch (error) {
+        showNotice("This browser doesn't let the app save anything, so it can't open the link. Try another browser.", "too-long");
+        return;
+      }
+
+      showSavedWork();
+      document.getElementById("briefing-result").hidden = true;  // hide the old country's briefing
+      document.getElementById("briefing-status").textContent = "";
+      showNotice("Your work is here, and it's saved on this device now.", "fits");
+    }
+
+    // Some browsers have no share menu, and then navigator.share is undefined. So check first, and only then show the button.
+    document.getElementById("share-work").hidden = navigator.share === undefined;
+    document.getElementById("share-work").addEventListener("click", shareWork);
+    document.getElementById("copy-work").addEventListener("click", copyWork);
+    // After you change something, an old "Copied!" isn't true any more
+    document.addEventListener("input", function () {
+      document.getElementById("copy-work-status").textContent = "";
+      document.getElementById("work-link").hidden = true;
+    });
+    // If the app is already open and you paste a link into the address bar, only the part after the # changes
+    window.addEventListener("hashchange", openWorkLink);
+
+
     // ===== When the page opens =====
-    loadAll();        // first put back anything saved earlier...
-    loadClauses();
-    updatePreview();  // ...then fill in the speech preview...
-    updatePaper();    // ...the position paper...
-    updateResolution();  // ...the resolution...
-    updateLinks();    // ...the search links...
-    drawRules();      // ...and the rules cheat sheet
+
+    // Puts everything that's saved on this device onto the page
+    function showSavedWork() {
+      loadAll();        // first put back anything saved earlier...
+      loadClauses();
+      updatePreview();  // ...then fill in the speech preview...
+      updatePaper();    // ...the position paper...
+      updateResolution();  // ...the resolution...
+      updateLinks();    // ...the search links...
+      drawRules();      // ...and the rules cheat sheet
+    }
+
+    showSavedWork();
+    openWorkLink();  // then check if the page was opened with a link that has work in it
   </script>
 </body>
 </html>
