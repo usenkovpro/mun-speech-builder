@@ -553,8 +553,9 @@
       cursor: pointer;
     }
 
-    /* Makes the pop-up fill the whole screen, with no gap around it */
-    .practice {
+    /* Makes a pop-up fill the whole screen, with no gap around it */
+    .practice,
+    .rules {
       width: 100%;
       height: 100%;
       max-width: none;
@@ -567,9 +568,10 @@
     }
 
     /* [open] means "only while the pop-up is showing". Without it, the closed pop-up would show too. */
-    .practice[open] {
+    .practice[open],
+    .rules[open] {
       display: flex;
-      flex-direction: column; /* clock on top, speech underneath */
+      flex-direction: column; /* the top bar first, the part that scrolls underneath */
     }
 
     /* The clock area at the top. Its colour changes as time runs out. */
@@ -663,6 +665,184 @@
       max-width: 640px;
       margin: 0 auto 16px;
     }
+
+    /* ===== MUN rules cheat sheet ===== */
+    #rules-open {
+      margin-bottom: 20px;
+    }
+
+    /* The title and Close button. They stay put while the rules scroll. */
+    .rules-top {
+      display: flex;
+      justify-content: space-between; /* title on the left, Close on the right */
+      align-items: center;
+      padding: 8px 16px;
+      background: #eef2f8;
+    }
+
+    .rules-top h2 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .rules-close {
+      padding: 10px 16px;
+      font: inherit;
+      font-weight: 600;
+      color: #2b6cb0;
+      background: #fff;
+      border: 1px solid #2b6cb0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* The search box, in the same grey bar. It stays put too. */
+    .rules-search {
+      padding: 0 16px 12px;
+      background: #eef2f8;
+    }
+
+    .rules-search input {
+      display: block;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* "3 results". It's empty when you aren't searching, so it takes no space then. */
+    .rules-found {
+      margin-top: 0;
+      margin-bottom: 0;
+      font-weight: 600;
+    }
+
+    .rules-body {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain; /* scrolling the rules doesn't also scroll the page behind */
+      padding: 16px;
+    }
+
+    /* On a laptop, keep everything in one column in the middle */
+    .rules-body > * {
+      max-width: 640px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .rules-list-heading {
+      margin: 24px 0 8px;
+      font-size: 1.125rem;
+    }
+
+    .rules-steps {
+      margin: 0;
+      padding-left: 24px;
+    }
+
+    .rules-steps li {
+      margin-bottom: 6px;
+    }
+
+    /* One rule. Closed, it shows its name and what it's for. Tap it to see the rest. */
+    .rule {
+      margin-bottom: 8px;
+      border: 1px solid #c5cbd6;
+      border-radius: 8px;
+    }
+
+    .rule summary {
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .rule-use {
+      display: block; /* puts it on its own line, under the name */
+      font-size: 0.9375rem;
+      color: #4a5568;
+    }
+
+    .rule p {
+      margin: 0;
+      padding: 0 12px 10px;
+    }
+
+    .rules-print-note {
+      margin-top: 8px;
+    }
+
+    /* A line from your own conference's rules, shown in the search results */
+    .rules-note {
+      margin: 0 0 8px;
+      padding: 10px 12px;
+      background: #eef2f8;
+      border-radius: 8px;
+      overflow-wrap: break-word;
+    }
+
+    /* ===== Printing the rules ===== */
+
+    /* The paper copy is hidden on the screen... */
+    .print-sheet {
+      display: none;
+    }
+
+    /* @media print: these rules only work on paper */
+    @media print {
+      @page {
+        margin: 10mm;
+      }
+
+      /* No grey background, to save ink */
+      body {
+        background: #fff;
+      }
+
+      /* ...and swaps places with the app when you print with the cheat sheet open.
+         JavaScript adds "rules-showing" to the page while the cheat sheet is open. */
+      .rules-showing main {
+        display: none;
+      }
+
+      .rules-showing .print-sheet {
+        display: block;
+        font-size: 8.5pt; /* pt is the size unit for paper. This size fits all the rules on one page. */
+        line-height: 1.3;
+        color: #000;
+      }
+
+      .print-sheet h1 {
+        margin: 0 0 4pt;
+        font-size: 15pt;
+      }
+
+      .print-sheet h2 {
+        margin: 7pt 0 3pt;
+        font-size: 10.5pt;
+        border-bottom: 1px solid #000;
+        break-after: avoid; /* never leaves a heading alone at the bottom of a page */
+      }
+
+      .print-sheet p {
+        margin: 0 0 3pt;
+        break-inside: avoid; /* never cuts one rule in half */
+        overflow-wrap: break-word;
+      }
+
+      .print-sheet ol {
+        margin: 0;
+        padding-left: 14pt;
+      }
+
+      .print-columns {
+        columns: 2; /* two columns, like a newspaper */
+        column-gap: 8mm;
+        margin-bottom: 6pt;
+      }
+
+      .print-columns h2:first-child {
+        margin-top: 0;
+      }
+    }
   </style>
 </head>
 
@@ -674,6 +854,49 @@
       speech, position paper and resolution in your own words. The app puts
       them in the right MUN format.
     </p>
+
+    <button id="rules-open" class="second-button">MUN rules cheat sheet</button>
+
+    <!-- ===== MUN rules: a full-screen pop-up you can open during a debate ===== -->
+    <dialog id="rules" class="rules" aria-labelledby="rules-title">
+      <div class="rules-top">
+        <h2 id="rules-title">MUN rules</h2>
+        <button id="rules-close" class="rules-close">Close</button>
+      </div>
+      <div class="rules-search">
+        <input id="rules-search" type="search" placeholder="Search, for example: vote" aria-label="Search the rules" autocomplete="off" enterkeyhint="search">
+      </div>
+      <div id="rules-body" class="rules-body">
+        <!-- This part hides while you search, so the results are at the top -->
+        <div id="rules-intro">
+        <div class="field">
+          <label for="rules-style">
+            Your conference's style
+            <span class="hint">Not sure? Ask your MUN teacher, or look in the conference handbook.</span>
+          </label>
+          <select id="rules-style">
+            <option value="thimun">THIMUN style</option>
+            <option value="una">UNA-USA (Harvard) style</option>
+          </select>
+        </div>
+        <p id="rules-about"></p>
+        <p class="card-note">Every conference changes some rules, and its own handbook always wins. Some don't allow phones during debate, so ask first. Tap a rule to see more.</p>
+        <div class="field">
+          <label for="rules-notes">
+            Your conference's own rules
+            <span class="hint">For example: speaking time, signatures you need, or if phones are allowed. "Clear everything" keeps these.</span>
+          </label>
+          <textarea id="rules-notes"></textarea>
+        </div>
+        <button id="rules-print" class="second-button">Print a paper copy</button>
+        <p class="card-note rules-print-note">It has your own rules at the top. You can also save it as a PDF from the print screen.</p>
+        </div>
+        <p id="rules-found" class="rules-found" role="status"></p>
+        <!-- JavaScript draws the rules in here -->
+        <div id="rules-list"></div>
+        <p id="rules-sources" class="sources"></p>
+      </div>
+    </dialog>
 
     <!-- ===== Committee, country and topic ===== -->
     <section class="card">
@@ -1123,6 +1346,9 @@
       <button id="clear-all" class="clear-button">Clear everything and start again</button>
     </div>
   </main>
+
+  <!-- ===== The paper copy of the rules. You never see it on the screen: JavaScript fills it in just before printing. ===== -->
+  <div id="print-sheet" class="print-sheet"></div>
 
   <script>
     // ===== JavaScript: makes the page react when you type =====
@@ -2610,6 +2836,494 @@
     document.addEventListener("input", updateResolution);
 
 
+    // ===== MUN rules cheat sheet =====
+
+    // All the rules live here, away from the code that draws them. To fix a rule, just change its words.
+    // Each rule can have:
+    //   name:   what it's called
+    //   use:    what it's for (always visible)
+    //   say:    an example of what to say
+    //   needs:  what has to happen for it to pass
+    //   know:   anything else worth knowing
+    const rulesByStyle = {
+      thimun: {
+        about: "Debate starts with resolutions that are already written. You make them better with amendments, then vote.",
+        groups: [
+          {
+            title: "How a debate runs",
+            steps: [
+              "Lobbying: delegates meet, work together and write resolutions.",
+              "The main submitter reads out the operative clauses, gives a speech and answers questions.",
+              "Other delegates speak for or against, and suggest amendments.",
+              "Everyone votes on the resolution. Then the next one starts."
+            ]
+          },
+          {
+            title: "Points",
+            note: "Points are mostly questions. Raise your placard and wait until nobody is speaking.",
+            rules: [
+              { name: "Point of information to the speaker", use: "Ask about the speech you just heard.",
+                say: "Could the delegate explain who would run this programme?",
+                know: "Wait until the chair asks for points of information. Ask one question at a time. You need the chair's permission for a follow-up." },
+              { name: "Point of information to the chair", use: "Ask the chair anything the other points don't cover.",
+                say: "Point of information to the chair. How much time is left for this amendment?" },
+              { name: "Point of order", use: "Say that the chair may have made a mistake with the rules.",
+                say: "Point of order. Debate time is over, so shouldn't we be voting now?",
+                know: "Only use it for something that has just happened." },
+              { name: "Point of parliamentary enquiry", use: "Ask the chair how a rule works.",
+                say: "Point of parliamentary enquiry. What happens if this amendment passes?" },
+              { name: "Point of personal privilege", use: "Fix a problem like noise, heat or not hearing.",
+                say: "Point of personal privilege. Could the speaker talk louder, please?",
+                know: "This is the only point that can interrupt a speaker, and only when you can't hear them." }
+            ]
+          },
+          {
+            title: "Motions",
+            note: "A motion asks the committee to do something. Most need a second, which is another delegate who supports it. If someone objects, it usually fails. The chair has the final say.",
+            rules: [
+              { name: "Move to voting", use: "End the debate now and vote.",
+                say: "Motion to move directly into voting procedures.",
+                needs: "A second and no objections.",
+                know: "Some conferences call it a motion to close debate, or to move to the previous question." },
+              { name: "Extend debate time", use: "Get more time to debate.",
+                say: "Motion to extend debate time by 5 minutes.",
+                needs: "A second and no objections." },
+              { name: "Extend points of information", use: "Let the speaker take more questions.",
+                say: "Motion to extend points of information.",
+                needs: "A second and no objections." },
+              { name: "Unmoderated caucus", use: "Pause the debate so everyone can talk freely.",
+                say: "Motion for a 10-minute unmoderated caucus.",
+                needs: "A second and no objections.",
+                know: "Not every THIMUN-style conference uses caucuses." },
+              { name: "Table a resolution", use: "Put a resolution aside for now.",
+                say: "Motion to table this resolution.",
+                needs: "A vote with a simple majority (more than half), after two short speeches for and two against.",
+                know: "You can only come back to it after all the other resolutions." },
+              { name: "Withdraw a resolution", use: "Take your own resolution away completely.",
+                needs: "The main submitter and every sponsor must agree, before the vote." },
+              { name: "Reconsider a resolution", use: "Debate a resolution again after its vote.",
+                needs: "A two-thirds majority, after all the other resolutions are finished." },
+              { name: "Divide the house", use: "Vote again, with no abstaining.",
+                say: "Motion to divide the house.",
+                needs: "A second. Objections aren't allowed, but the chair can say no.",
+                know: "Use it when a lot of delegates abstained." },
+              { name: "Appeal the chair's decision", use: "Ask the committee to overrule the chair.",
+                needs: "A 30-second speech from you, then a two-thirds majority.",
+                know: "It only works for the chair's most recent decision." }
+            ]
+          },
+          {
+            title: "Your speech",
+            rules: [
+              { name: "Talk about yourself as \"the delegate\"", use: "Don't say \"I\" or \"you\".",
+                say: "The delegate of Kenya believes that this clause would help." },
+              { name: "Open yourself to questions", use: "The chair asks this after your speech.",
+                say: "Any and all.",
+                know: "You can also take only a few questions, or none." },
+              { name: "Yield to the chair", use: "Finish, and let the chair pick the next speaker.",
+                say: "The delegate yields the floor to the chair." },
+              { name: "Yield to another delegate", use: "Give the floor to another country.",
+                say: "The delegate yields the floor to the delegate of Kenya.",
+                know: "Ask that delegate first. They can't yield to another delegate after you." }
+            ]
+          },
+          {
+            title: "Amendments",
+            rules: [
+              { name: "Amendment", use: "Change the resolution: add, strike (remove) or modify something.",
+                say: "The delegate has submitted an amendment.",
+                needs: "A vote, after speeches for and against.",
+                know: "Write it out in full and send it to the chair before you speak." },
+              { name: "Amendment to the second degree", use: "Change an amendment while it's being debated.",
+                needs: "A vote.",
+                know: "If it passes, the changed amendment passes too." },
+              { name: "Friendly amendment", use: "Make a small change to the wording.",
+                needs: "The main submitter and every sponsor must agree.",
+                know: "Check if your conference uses these." }
+            ]
+          },
+          {
+            title: "Voting",
+            rules: [
+              { name: "Roll call", use: "What you answer decides if you can abstain later.",
+                say: "Present. (Or: Present and voting.)",
+                know: "\"Present\" lets you abstain. \"Present and voting\" means you must vote for or against." },
+              { name: "For, against or abstain", use: "Abstain means you don't pick a side.",
+                needs: "Resolutions and amendments usually need a simple majority (more than half).",
+                know: "You can't pass notes during a vote, and the doors may be closed." }
+            ]
+          }
+        ],
+        sources: [
+          { name: "BMUN delegate guide", link: "https://bmun.org/s/THIMUN-Delegate-Procedure-Guide.pdf" },
+          { name: "BMUN chair guide", link: "https://static1.squarespace.com/static/570188467da24f6f704584be/t/63c997f5b1f5ce1907bbe729/1674156022125/BMUN+71+THIMUN+Chair+Guide.pdf" },
+          { name: "ISCMUN debate procedure", link: "https://sites.google.com/isc.cw/iscmun/how-to-prepare-for-the-conference/debate-procedure" }
+        ]
+      },
+
+      una: {
+        about: "Motions drive the debate. You make speeches from a speakers' list, and write resolutions together during caucuses.",
+        groups: [
+          {
+            title: "How a debate runs",
+            steps: [
+              "Roll call.",
+              "The committee votes on which topic goes first.",
+              "The speakers' list opens, and delegates give speeches.",
+              "Motions switch between speeches, moderated caucuses and unmoderated caucuses.",
+              "Groups write draft resolutions, then debate and amend them.",
+              "The committee closes debate and votes."
+            ]
+          },
+          {
+            title: "Points",
+            note: "Raise your placard and wait for the chair. Points don't need a vote.",
+            rules: [
+              { name: "Point of order", use: "Say that the rules aren't being followed.",
+                say: "Point of order. Shouldn't we vote on that motion before we move on?",
+                know: "Conferences disagree on whether it can interrupt a speaker, so check yours. Never use it to argue about the topic." },
+              { name: "Point of parliamentary inquiry", use: "Ask the chair how a rule works.",
+                say: "Point of parliamentary inquiry. How many signatures does a draft resolution need?" },
+              { name: "Point of personal privilege", use: "Fix a problem like noise, heat or not hearing.",
+                say: "Point of personal privilege. Could the speaker talk louder, please?",
+                know: "It should only interrupt a speaker when you can't hear them." },
+              { name: "Point of information", use: "Ask a question about the topic.",
+                know: "Conferences disagree a lot here. Some use it for questions to the speaker, some for questions to the chair, and some don't have it." }
+            ]
+          },
+          {
+            title: "Caucuses",
+            note: "Both need a simple majority, which means more yes votes than no votes.",
+            rules: [
+              { name: "Moderated caucus", use: "Short speeches on one part of the topic. The chair picks who speaks.",
+                say: "Motion for a 10-minute moderated caucus with a 1-minute speaking time, on funding for refugee camps.",
+                needs: "A simple majority.",
+                know: "Always say three things: the total time, the speaking time and the topic." },
+              { name: "Unmoderated caucus", use: "Leave your seat, find allies and write resolutions.",
+                say: "Motion for a 15-minute unmoderated caucus to write draft resolutions.",
+                needs: "A simple majority.",
+                know: "Always say the total time. Some conferences want a topic too." }
+            ]
+          },
+          {
+            title: "Other motions",
+            note: "Two-thirds means at least twice as many yes votes as no votes.",
+            rules: [
+              { name: "Set the agenda", use: "Choose which topic goes first.",
+                say: "Motion to place climate refugees first on the agenda.",
+                needs: "A simple majority, usually after speeches for and against." },
+              { name: "Set the speaking time", use: "Give speakers more time or less time.",
+                say: "Motion to set the speaking time to 60 seconds.",
+                needs: "A simple majority." },
+              { name: "Introduce a draft resolution", use: "Put your resolution up for debate.",
+                say: "Motion to introduce draft resolution 1.1.",
+                needs: "The chair's approval and enough signatures first, then usually a simple majority." },
+              { name: "Introduce an amendment", use: "Suggest a change to a draft resolution.",
+                say: "Motion to introduce an amendment.",
+                needs: "The chair's approval first, then usually a simple majority.",
+                know: "Some conferences accept a friendly amendment without a vote. Others don't have them." },
+              { name: "Close debate", use: "End the debate and start voting.",
+                say: "Motion to close debate.",
+                needs: "Usually two-thirds. Some conferences only need a simple majority.",
+                know: "The chair may let two delegates speak against it first." },
+              { name: "Table debate", use: "Put a topic or resolution aside.",
+                say: "Motion to table debate on this topic.",
+                needs: "Usually two-thirds. Some conferences only need a simple majority.",
+                know: "It's also called postponing or adjourning debate." },
+              { name: "Suspend the meeting", use: "Take a break until the next session.",
+                say: "Motion to suspend the meeting.",
+                needs: "A simple majority." },
+              { name: "Adjourn the meeting", use: "End the committee for the whole conference.",
+                say: "Motion to adjourn the meeting.",
+                needs: "A simple majority.",
+                know: "Only use it at the very end." },
+              { name: "Appeal the chair's decision", use: "Ask the committee to overrule the chair.",
+                needs: "Two-thirds must be against the chair's decision.",
+                know: "Do it straight after the decision. Some decisions can't be appealed." }
+            ]
+          },
+          {
+            title: "Your speech",
+            note: "If you have time left, say who gets it. You can only yield once.",
+            rules: [
+              { name: "Yield to questions", use: "Answer questions with your leftover time.",
+                say: "I yield my time to questions.",
+                know: "Each delegate asks one question. A follow-up needs the chair's permission." },
+              { name: "Yield to another delegate", use: "Give your leftover time to another country.",
+                say: "I yield my time to the delegate of Kenya.",
+                know: "They can't yield it again." },
+              { name: "Yield to the chair", use: "Finish without taking questions.",
+                say: "I yield my time to the chair." },
+              { name: "Right of reply", use: "Answer someone who insulted you or your country.",
+                needs: "Send the chair a note. The chair decides." }
+            ]
+          },
+          {
+            title: "Voting",
+            rules: [
+              { name: "Votes on motions", use: "Vote yes or no. You can't abstain.",
+                know: "These are called procedural votes. Everyone has to vote." },
+              { name: "Votes on resolutions and amendments", use: "Vote yes, no or abstain.",
+                needs: "A simple majority. In the Security Council, a no from China, France, Russia, the UK or the US blocks a resolution (a veto).",
+                know: "These are called substantive votes. If you answered \"present and voting\" at roll call, you usually can't abstain." },
+              { name: "Divide the question", use: "Vote on parts of a resolution separately.",
+                say: "Motion to divide the question.",
+                needs: "A simple majority.",
+                know: "Only the operative clauses can be split, and only after debate has closed." },
+              { name: "Roll call vote", use: "The chair asks each country for its vote out loud.",
+                say: "Motion for a roll call vote.",
+                know: "It doesn't need a vote, but some conferences want several delegates to support it." }
+            ]
+          }
+        ],
+        sources: [
+          { name: "Harvard WorldMUN rules", link: "https://www.worldmun.org/s/WorldMUN-RoP.pdf" },
+          { name: "Kennesaw State high school rules", link: "https://www.kennesaw.edu/conferences/high-school-model-united-nations-conference/docs/rules-of-procedure-2017.pdf" },
+          { name: "Old Dominion University short sheet", link: "https://odu.edu/sites/default/files/documents/rules-short-sheet-2021.pdf" },
+          { name: "QISSMUN guide", link: "https://qissmun.qiss.org.cn/wp-content/uploads/2026/01/UNA-USA-Style-Procedures.pdf" }
+        ]
+      }
+    };
+
+    const rulesPopup = document.getElementById("rules");
+    const rulesStyle = document.getElementById("rules-style");
+    const rulesSearch = document.getElementById("rules-search");
+    const rulesNotes = document.getElementById("rules-notes");
+
+    // Makes text easy to compare: small letters, no punctuation, and one spelling of enquiry/inquiry.
+    // \p{L} means any letter in any language, and \p{N} means any number.
+    function tidySearch(text) {
+      return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(/inq/g, "enq").trim();
+    }
+
+    // Does this text have every word you searched for?
+    // The extra spaces mean we only match the START of a word, so "end" doesn't find "amendment".
+    function matchesSearch(text, search) {
+      const words = search.split(" ");
+      return words.every(function (word) {  // every: is it true for all of them?
+        return (" " + tidySearch(text)).includes(" " + word);
+      });
+    }
+
+    // Makes one small piece of the page: a tag, its words, and a CSS class if it needs one
+    function makePiece(tag, words, className) {
+      const piece = document.createElement(tag);
+      piece.textContent = words;
+      if (className !== undefined) {  // undefined means nobody gave us a class
+        piece.className = className;
+      }
+      return piece;
+    }
+
+    // Makes the box for one rule. <details> is HTML that opens and closes when you tap its <summary>.
+    function makeRule(rule) {
+      const box = document.createElement("details");
+      box.className = "rule";
+      const summary = document.createElement("summary");
+      summary.append(makePiece("strong", rule.name), makePiece("span", rule.use, "rule-use"));
+      box.append(summary);
+
+      addRuleLine(box, "Say", rule.say);
+      addRuleLine(box, "Needs", rule.needs);
+      addRuleLine(box, "Good to know", rule.know);
+      return box;
+    }
+
+    // Adds a line like "Needs: a second", but only if this rule has one
+    function addRuleLine(box, label, words) {
+      if (words === undefined) {
+        return;
+      }
+      const line = document.createElement("p");
+      line.append(makePiece("strong", label + ": "), words);
+      box.append(line);
+    }
+
+    // Draws the rules for the style you picked. If you're searching, it only draws the ones that match.
+    function drawRules() {
+      const style = rulesByStyle[rulesStyle.value];
+      const list = document.getElementById("rules-list");
+      const search = tidySearch(rulesSearch.value);
+      const searching = search !== "";
+      document.getElementById("rules-about").textContent = style.about;
+      document.getElementById("rules-intro").hidden = searching;
+      list.replaceChildren();
+
+      // Your own notes come first, because your conference's rules win. Each line counts as one rule.
+      let noteLines = [];
+      if (searching) {
+        noteLines = rulesNotes.value.split("\n").filter(function (line) {
+          return line.trim() !== "" && matchesSearch(line, search);
+        });
+      }
+      if (noteLines.length > 0) {
+        list.append(makePiece("h3", "Your conference's own rules", "rules-list-heading"));
+        for (const line of noteLines) {
+          list.append(makePiece("p", line, "rules-note"));
+        }
+      }
+
+      for (const group of style.groups) {
+        let rules = group.rules || [];  // "How a debate runs" has steps instead of rules
+        if (searching) {
+          rules = rules.filter(function (rule) {
+            // Object.values gives everything inside the rule: its name, what to say, what it needs...
+            return matchesSearch(group.title + " " + Object.values(rule).join(" "), search);
+          });
+          if (rules.length === 0) {
+            continue;  // nothing matches in this group, so skip to the next one
+          }
+        }
+
+        list.append(makePiece("h3", group.title, "rules-list-heading"));
+        if (group.note !== undefined) {
+          list.append(makePiece("p", group.note, "card-note"));
+        }
+        if (group.steps !== undefined) {
+          const steps = document.createElement("ol");
+          steps.className = "rules-steps";
+          for (const step of group.steps) {
+            steps.append(makePiece("li", step));
+          }
+          list.append(steps);
+        }
+        for (const rule of rules) {
+          list.append(makeRule(rule));
+        }
+      }
+
+      showFound(searching, noteLines.length);
+
+      // The guides these rules come from, so anyone can check them
+      const sources = document.getElementById("rules-sources");
+      sources.replaceChildren("Based on: ");
+      style.sources.forEach(function (source, index) {
+        const link = makePiece("a", source.name);
+        link.href = source.link;
+        link.target = "_blank";  // opens in a new tab
+        link.rel = "noopener";
+        sources.append(index === 0 ? "" : ", ", link);
+      });
+      sources.append(".");
+    }
+
+    // Says how many results there are (rules and your own notes), and opens the rules if there are only a few
+    function showFound(searching, noteCount) {
+      const found = document.getElementById("rules-found");
+      if (searching === false) {
+        found.textContent = "";
+        return;
+      }
+      const boxes = document.querySelectorAll("#rules-list .rule");
+      const total = boxes.length + noteCount;
+      const styleName = rulesStyle.selectedOptions[0].textContent;
+      if (total === 0) {
+        found.textContent = "Nothing found in " + styleName + ". Try a shorter word, like \"vote\".";
+      } else {
+        found.textContent = (total === 1 ? "1 result" : total + " results") + " (" + styleName + ")";
+      }
+      if (boxes.length <= 3) {
+        for (const box of boxes) {
+          box.open = true;
+        }
+      }
+    }
+
+    // Typing in the search box draws the rules again, starting from the top
+    rulesSearch.addEventListener("input", function () {
+      drawRules();
+      document.getElementById("rules-body").scrollTop = 0;
+    });
+    // The Search key on a phone's keyboard hides the keyboard, so you can see the results
+    rulesSearch.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        rulesSearch.blur();  // blur is the opposite of focus: it leaves the box
+      }
+    });
+
+    // One rule for the paper copy, all in one paragraph to save space
+    function makePrintRule(rule) {
+      const line = makePiece("p", "");
+      line.append(makePiece("strong", rule.name + ". "), rule.use);
+      if (rule.say !== undefined) {
+        line.append(" ", makePiece("em", "\u201C" + rule.say + "\u201D"));  // these codes are curly quote marks
+      }
+      if (rule.needs !== undefined) {
+        line.append(" ", makePiece("strong", "Needs:"), " " + rule.needs);
+      }
+      if (rule.know !== undefined) {
+        line.append(" " + rule.know);
+      }
+      return line;
+    }
+
+    // Fills in the paper copy. It always has every rule, even if you're searching.
+    function drawPrintSheet() {
+      const style = rulesByStyle[rulesStyle.value];
+      const columns = document.createElement("div");
+      columns.className = "print-columns";
+
+      const ownRules = rulesNotes.value.split("\n").filter(function (line) { return line.trim() !== ""; });
+      if (ownRules.length > 0) {
+        columns.append(makePiece("h2", "Your conference's own rules"));
+        for (const line of ownRules) {
+          columns.append(makePiece("p", line));
+        }
+      }
+
+      for (const group of style.groups) {
+        columns.append(makePiece("h2", group.title));
+        if (group.note !== undefined) {
+          columns.append(makePiece("p", group.note));
+        }
+        if (group.steps !== undefined) {
+          const steps = document.createElement("ol");
+          for (const step of group.steps) {
+            steps.append(makePiece("li", step));
+          }
+          columns.append(steps);
+        }
+        for (const rule of group.rules || []) {
+          columns.append(makePrintRule(rule));
+        }
+      }
+
+      const sourceNames = style.sources.map(function (source) { return source.name; });
+      document.getElementById("print-sheet").replaceChildren(
+        makePiece("h1", "MUN rules: " + rulesStyle.selectedOptions[0].textContent),
+        makePiece("p", style.about + " Every conference changes some rules, and its own handbook always wins."),
+        columns,
+        makePiece("p", "Based on: " + sourceNames.join(", ") + ".")
+      );
+    }
+
+    // "beforeprint" happens just before any printing, so Cmd+P works as well as the button
+    window.addEventListener("beforeprint", drawPrintSheet);
+    document.getElementById("rules-print").addEventListener("click", function () { window.print(); });
+
+    // Remembers your style, because it's about your conference, not one speech
+    rulesStyle.addEventListener("input", function () {
+      drawRules();
+      try {
+        localStorage.setItem("mun-rules-style", rulesStyle.value);
+      } catch (error) {
+        // Saving is blocked, so the app just won't remember the style
+      }
+    });
+
+    document.getElementById("rules-open").addEventListener("click", function () {
+      if (rulesSearch.value !== "") {  // forget the last search, so you see all the rules again
+        rulesSearch.value = "";
+        drawRules();
+      }
+      rulesPopup.showModal();
+      document.body.classList.add("rules-showing");  // the printing CSS looks for this class
+    });
+    // "close" happens when the pop-up closes for any reason (Close, or Esc on a laptop)
+    rulesPopup.addEventListener("close", function () { document.body.classList.remove("rules-showing"); });
+    document.getElementById("rules-close").addEventListener("click", function () { rulesPopup.close(); });
+
+
     // ===== Tabs: show one part of the app at a time =====
 
     const tabNames = ["research", "speech", "paper", "resolution"];
@@ -2673,6 +3387,7 @@
         // The time limit's value is a number of seconds, like "60"
         localStorage.setItem("mun-time-limit", document.getElementById("time-limit").value);
         localStorage.setItem("mun-page-limit", document.getElementById("page-limit").value);
+        localStorage.setItem("mun-rules-notes", rulesNotes.value);
       } catch (error) {
         // Some browsers block saving (for example private browsing).
         // The app still works, it just won't remember.
@@ -2700,6 +3415,11 @@
         if (savedPages !== null) {
           document.getElementById("page-limit").value = savedPages;
         }
+        rulesNotes.value = localStorage.getItem("mun-rules-notes") || "";  // "" if nothing was saved
+        const savedStyle = localStorage.getItem("mun-rules-style");
+        if (rulesByStyle[savedStyle] !== undefined) {
+          rulesStyle.value = savedStyle;
+        }
         // The tab you had open
         const savedTab = localStorage.getItem("mun-tab");
         if (tabNames.includes(savedTab)) {  // includes checks if something is in a list
@@ -2725,7 +3445,8 @@
         document.getElementById(id).value = "";
       }
       document.getElementById("committee").selectedIndex = 0;  // back to "Choose your committee"
-      // The time limit and page limit stay: they're rules of the conference, not part of one speech.
+      // The time limit, page limit, rules style and your conference's own rules stay:
+      // they belong to the conference, not to one speech.
       // Your speed stays too: it's about you, not one speech.
       document.getElementById("briefing-result").hidden = true;  // hide the old country's briefing
       document.getElementById("briefing-status").textContent = "";
@@ -2752,7 +3473,8 @@
     updatePreview();  // ...then fill in the speech preview...
     updatePaper();    // ...the position paper...
     updateResolution();  // ...the resolution...
-    updateLinks();    // ...and the search links
+    updateLinks();    // ...the search links...
+    drawRules();      // ...and the rules cheat sheet
   </script>
 </body>
 </html>
